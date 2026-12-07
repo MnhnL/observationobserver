@@ -19,7 +19,8 @@ from obs import sources
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 # columns taxa.parquet gets from data/taxonomy.parquet
-ANNOTATION_COLS = ["group_name", "group_vernacular"]
+ANNOTATION_COLS = {"group_name": "VARCHAR", "group_vernacular": "VARCHAR",
+                   "category": "VARCHAR", "category_order": "INTEGER"}
 
 
 def sql_list(values: list[str]) -> str:
@@ -105,13 +106,13 @@ def main() -> None:
     con.execute("CREATE TEMP TABLE taxa (specieskey VARCHAR, name VARCHAR, vernacular VARCHAR)")
     con.executemany("INSERT INTO taxa VALUES (?, ?, ?)",
                     [[str(t["key"]), t["name"], t.get("vernacular")] for t in cfg["taxa"] if str(t["key"]) in extracted])
-    # Group names from pipeline/taxonomy.py, if it has been run.
+    # Group names and categories from pipeline/taxonomy.py, if it has been run.
     tx = DATA / "taxonomy.parquet"
     if not tx.exists():
-        print("note: data/taxonomy.parquet missing, run pipeline/taxonomy.py for group names")
+        print("note: data/taxonomy.parquet missing, run pipeline/taxonomy.py for group names and categories")
     annotations = (f"read_parquet('{tx}')" if tx.exists() else
                    "(SELECT NULL::VARCHAR AS specieskey, " + ", ".join(
-                       f"NULL::VARCHAR AS {c}" for c in ANNOTATION_COLS) + " WHERE false)")
+                       f"NULL::{t} AS {c}" for c, t in ANNOTATION_COLS.items()) + " WHERE false)")
     con.sql(f"""
         COPY (
             SELECT t.*, {", ".join(f"x.{c}" for c in ANNOTATION_COLS)}

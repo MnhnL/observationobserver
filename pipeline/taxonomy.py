@@ -1,5 +1,6 @@
-"""Per configured taxon, a group name for the viewer: a higher taxon with an English name from
-Catalogue of Life XR (ChecklistBank API), e.g. Aedes caspius -> Culicidae "Mosquitoes".
+"""Per configured taxon, for the viewer: a group name (a higher taxon with an English name from
+Catalogue of Life XR via the ChecklistBank API, e.g. Aedes caspius -> Culicidae "Mosquitoes") and a
+category, the section of the species selector (config `categories`: nearest listed ancestor).
 `group_names` in config.yaml (ancestor scientific name -> English name) overrides the automatic
 choice: the first English name of the nearest family-or-higher taxon.
 
@@ -70,18 +71,34 @@ def main() -> None:
                 return a["name"], a["rank"], eng[0][0].upper() + eng[0][1:]
         return None, None, None
 
+    categories = list((cfg.get("categories") or {}).items())  # [(name, [ancestor names])], in order
+
+    def category(t):
+        """(name, position) of the species-selector section: a `category:` field on the taxon, else
+        the section listing its nearest ancestor; (None, None) if none matches."""
+        names = [c for c, _ in categories]
+        if t.get("category"):
+            return t["category"], names.index(t["category"]) if t["category"] in names else len(names)
+        for a in reversed(col(f"taxon/{t['key']}/classification")):
+            for i, (c, ancestors) in enumerate(categories):
+                if a["name"] in ancestors:
+                    return c, i
+        return None, None
+
     rows = []
     for t in cfg["taxa"]:
         key = str(t["key"])
-        g = group(key)
-        rows.append([key, *g])
-        print(f"{t['name']:28s} {g[2] or '-'}")
+        g, c = group(key), category(t)
+        rows.append([key, *g, *c])
+        print(f"{t['name']:28s} {c[0] or '-':22s} {g[2] or '-'}")
 
     con = duckdb.connect()
-    con.execute("CREATE TABLE tx (specieskey VARCHAR, group_name VARCHAR, group_rank VARCHAR, group_vernacular VARCHAR)")
-    con.executemany("INSERT INTO tx VALUES (?, ?, ?, ?)", rows)
+    con.execute("""CREATE TABLE tx (specieskey VARCHAR, group_name VARCHAR, group_rank VARCHAR,
+                   group_vernacular VARCHAR, category VARCHAR, category_order INTEGER)""")
+    con.executemany("INSERT INTO tx VALUES (?, ?, ?, ?, ?, ?)", rows)
     con.sql(f"COPY (FROM tx ORDER BY specieskey) TO '{DATA}/taxonomy.parquet' (FORMAT parquet)")
-    print(f"{sum(r[1] is not None for r in rows)} of {len(rows)} taxa with group")
+    print(f"{sum(r[1] is not None for r in rows)} of {len(rows)} taxa with group, "
+          f"{sum(r[4] is not None for r in rows)} with category")
 
 
 if __name__ == "__main__":

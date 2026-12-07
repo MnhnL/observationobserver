@@ -475,3 +475,19 @@ group_names:
   Mnemiopsis: Comb jellies
   Caulerpa: Green algae
   Hymenoscyphus: Cup fungi
+
+# Sections of the species selector, in this order. A species belongs to the section listing its
+# nearest ancestor (any rank, Catalogue of Life); a `category:` field on a taxon overrides this.
+categories:
+  Mammals: [Mammalia]
+  Birds: [Aves]
+  Reptiles & amphibians: [Reptilia, Amphibia]
+  Fish: [Teleostei]
+  Insects: [Insecta]
+  Ticks & spiders: [Arachnida]
+  Crustaceans: [Malacostraca]
+  Molluscs: [Mollusca]
+  Other invertebrates: [Platyhelminthes, Ctenophora]
+  Plants: [Tracheophyta]
+  Fungi: [Fungi]
+  Algae: [Phaeophyceae, Ulvophyceae]

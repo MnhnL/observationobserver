@@ -823,8 +823,16 @@ async function main() {
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const label = (t) => [t.vernacular && `${t.vernacular} —`, t.name, t.group_vernacular && `(${t.group_vernacular} sp.)`]
     .filter(Boolean).join(' ');
-  taxa.sort((a, b) => (a.group_vernacular ?? '~').localeCompare(b.group_vernacular ?? '~') || label(a).localeCompare(label(b)));
-  $('taxon').innerHTML = taxa.map((t) => `<option value="${esc(t.specieskey)}">${esc(label(t))}</option>`).join('');
+  // sections by category (order from config), within them by group and name
+  taxa.sort((a, b) => (a.category_order ?? 1e9) - (b.category_order ?? 1e9)
+    || (a.group_vernacular ?? '~').localeCompare(b.group_vernacular ?? '~') || label(a).localeCompare(label(b)));
+  const sections = new Map();
+  for (const t of taxa) {
+    const c = t.category ?? 'Other';
+    if (!sections.has(c)) sections.set(c, []);
+    sections.get(c).push(`<option value="${esc(t.specieskey)}">${esc(label(t))}</option>`);
+  }
+  $('taxon').innerHTML = [...sections].map(([c, opts]) => `<optgroup label="${esc(c)} (${opts.length})">${opts.join('')}</optgroup>`).join('');
   state.taxa = new Map(taxa.map((t) => [t.specieskey, t]));
 
   const [range] = rows(await conn.query(`SELECT min(year)::INTEGER AS lo, max(year)::INTEGER AS hi FROM 'cell_month.parquet'`));
