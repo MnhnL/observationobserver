@@ -2,6 +2,7 @@
 
 Quality filters (config.yaml `filters`) are applied here, at query time. cell_month holds
 facts only: per taxon, H3 cell and month, how many records / days / recorders / datasets.
+Month 0 = month unknown (only a year given, or 1 January if `filters.jan1_is_unknown`).
 Provenance (snapshot, resolution, filters) is written into the parquet key-value metadata.
 """
 
@@ -58,7 +59,16 @@ def main() -> None:
           AND (coordinateuncertaintyinmeters IS NULL
                OR coordinateuncertaintyinmeters <= {float(f['max_coordinate_uncertainty_m'])})
           AND year BETWEEN {int(cfg['min_year'])} AND {max_year}
-          AND month BETWEEN 1 AND 12
+    """)
+    # Month 0 = unknown: records with only a year, an invalid month, or (jan1_is_unknown) dated
+    # 1 January, a common placeholder. The viewer spreads such dates over the year if asked.
+    jan1 = "OR (month = 1 AND day = 1)" if f.get("jan1_is_unknown", False) else ""
+    con.sql(f"""
+        CREATE TEMP VIEW dated AS
+        SELECT * REPLACE (
+            CASE WHEN month NOT BETWEEN 1 AND 12 OR month IS NULL {jan1} THEN 0 ELSE month END AS month,
+            CASE WHEN month NOT BETWEEN 1 AND 12 OR month IS NULL {jan1} THEN NULL ELSE day END AS day)
+        FROM clean
     """)
 
     meta = {
@@ -85,7 +95,7 @@ def main() -> None:
                                     THEN list_sort(list_transform(recordedby, lambda x: lower(trim(x)))) END
                      )::INTEGER AS n_recorders,
                 count(DISTINCT datasetkey)::INTEGER AS n_datasets
-            FROM clean
+            FROM dated
             GROUP BY ALL
             ORDER BY specieskey, h3, year, month
         ) TO '{DATA}/cell_month.parquet' (FORMAT parquet, COMPRESSION zstd, KV_METADATA {kv})

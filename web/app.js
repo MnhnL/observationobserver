@@ -172,8 +172,9 @@ const rows = (table) => table.toArray().map((r) => r.toJSON());
 // n_days is additive across months (days in different months are distinct); recorders/datasets are not.
 const PRESENCE_SQL = `
   SELECT format('{:x}', h3) AS hex, year::INTEGER AS year, sum(n_records)::INTEGER AS n,
-         min(month)::INTEGER AS m0,  -- first month with records: when the cell appears in that year
-         max(month)::INTEGER AS m1   -- last month with records: end of presence, for losses
+         -- first / last known month with records (month 0 = unknown; NULL if only unknown months)
+         min(month) FILTER (WHERE month > 0)::INTEGER AS m0,
+         max(month) FILTER (WHERE month > 0)::INTEGER AS m1
   FROM 'cell_month.parquet'
   WHERE specieskey = ?
   GROUP BY h3, year
@@ -366,7 +367,7 @@ function buildMesh(values) {
   const triPolys = [];
   for (let k = 0; k < tris.length; k += 3) {
     const [a, b, c] = [pos[tris[k]], pos[tris[k + 1]], pos[tris[k + 2]]];
-    triPolys.push([a, b, c].map(([x, y]) => [unwrap(x, a[0]), y, OVERLAY_LIFT_M]));
+    triPolys.push([a, b, c].map(([x, y]) => [unwrap(x, a[0]), y, FILL_LIFT_M]));
   }
   return {
     pos, iv, tris: Int32Array.from(tris), triPolys,
@@ -455,15 +456,24 @@ function frontSegments(m, t, fill = false) {
 // Interior of the occupied area, translucent: whole triangles (static geometry, only their colour
 // changes per frame) plus the clipped triangles along the line.
 const FILL_COLOR = [190, 20, 60, 40];
+// The fill writes no depth: the whole-triangle layer also draws the (invisible) triangles under
+// the clipped ones, at the same height, which would otherwise fight over depth (z-fighting). It
+// sits a little below the front lines and points of interest, so those always stay in front.
+const FILL_LIFT_M = 12000;
 function frontFillLayers(geo) {
   const m = front.mesh;
+  const noDepthWrite = { depthWriteEnabled: false };
   return [
     new SolidPolygonLayer({
       id: 'front-fill', data: m.triPolys, getPolygon: (d) => d,
       getFillColor: (d, { index }) => (m.inside[index] ? FILL_COLOR : [0, 0, 0, 0]),
       updateTriggers: { getFillColor: [state.t, front.mesh] },
+      parameters: noDepthWrite,
     }),
-    new SolidPolygonLayer({ id: 'front-fill-edge', data: geo.clip, getPolygon: (d) => d, getFillColor: FILL_COLOR }),
+    new SolidPolygonLayer({
+      id: 'front-fill-edge', data: geo.clip, getPolygon: (d) => d.map(([x, y]) => [x, y, FILL_LIFT_M]),
+      getFillColor: FILL_COLOR, parameters: noDepthWrite,
+    }),
   ];
 }
 
@@ -492,6 +502,22 @@ function probeLayer() {
   });
 }
 
+// When a cell appears within a year. Known first month: its start, or with "spread dates" a fixed
+// pseudo-random point within that month (so a month's cells don't all pop up at once). Only
+// unknown months (year-only records, 1-January placeholders): the year's start, or with "spread
+// dates" a fixed pseudo-random point within the year. Pseudo-random = a hash of cell and year, so
+// the picture is the same every time.
+function hashFrac(hex, year) {
+  let h = 2166136261; // FNV-1a
+  for (const ch of hex + year) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (h >>> 0) / 4294967296;
+}
+function appearTime(hex, d) {
+  const spread = $('spreadDates').checked;
+  if (d.m0) return d.year + (d.m0 - 1 + (spread ? hashFrac(hex, d.year) : 0)) / 12;
+  return d.year + (spread ? hashFrac(hex, d.year) : 0);
+}
+
 // Species switch: stop playback and reset to the start. After any (re)load, a slider sitting at
 // the very start jumps to the species' first year with data.
 async function loadTaxon({ reset = false } = {}) {
@@ -514,8 +540,8 @@ async function loadTaxon({ reset = false } = {}) {
     return {
       hex, first: ds[0].year,
       years: Int16Array.from(ds, (d) => d.year),
-      times: Float32Array.from(ds, (d) => d.year + (d.m0 - 1) / 12),
-      ends: Float32Array.from(ds, (d) => d.year + d.m1 / 12), // end of the last month with records
+      times: Float32Array.from(ds, (d) => appearTime(hex, d)),
+      ends: Float32Array.from(ds, (d) => (d.m1 ? d.year + d.m1 / 12 : d.year + 1)), // end of the last month with records
       counts: Int32Array.from(ds, (d) => d.n),
     };
   });
@@ -815,6 +841,7 @@ async function main() {
   $('fronts').onchange = syncFront;
   $('lossYears').onchange = syncFront;
   $('showCells').onchange = () => drawLayers();
+  $('spreadDates').onchange = () => loadTaxon();
   $('frontFill').onchange = () => drawLayers();
   for (const c of document.querySelectorAll('.overlay')) c.onchange = () => drawLayers();
   $('year').oninput = (e) => setTime(+e.target.value);

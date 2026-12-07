@@ -403,6 +403,9 @@ filters:
   exclude_issues: [ZERO_COORDINATE, COORDINATE_INVALID, COORDINATE_OUT_OF_RANGE, COUNTRY_COORDINATE_MISMATCH]
   # Records without uncertainty are kept; ~ H3 res-4 edge length (26 km).
   max_coordinate_uncertainty_m: 25000
+  # 1 January is over-represented (a common "date unknown" placeholder): treat its records as
+  # "month unknown" (month 0 in cell_month), like records with only a year.
+  jan1_is_unknown: true
 
 # Viewer annotation "<group> sp.": English name of the nearest higher taxon. Names here
 # (keyed by any ancestor's scientific name, nearest wins) override the automatic choice,

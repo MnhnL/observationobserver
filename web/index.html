@@ -53,6 +53,7 @@
         <label>distinct days ≥ <input id="minDays" type="number" min="1" value="1"></label>
         <label>distinct months ≥ <input id="minMonths" type="number" min="1" max="12" value="1"></label>
       </fieldset>
+      <label class="row" title="Records without a month (or dated 1 January, a common placeholder) appear at a fixed pseudo-random point in their year instead of all on 1 January; cells of the same month appear spread over that month instead of at once. Off: start of the year / month."><input id="spreadDates" type="checkbox" checked> Spread unknown dates over the year</label>
       <label title="Fronts: a cell counts as lost after more than this many years without records; shorter gaps are bridged. A last record within this many years of the data's end counts as still present (reporting lag).">lost after &gt; <input id="lossYears" type="number" min="1" value="5"> years without records</label>
     </details>
     <div id="status">Loading…</div>
