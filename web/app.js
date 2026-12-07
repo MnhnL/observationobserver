@@ -43,7 +43,7 @@ const overlayData = {};       // name → rows of web/layers/<name>.csv; a Promi
 
 // CSV without quoted fields (the files are written that way): header row → objects.
 async function loadCsv(url) {
-  const [head, ...lines] = (await (await fetch(url)).text()).trim().split(/\r?\n/);
+  const [head, ...lines] = (await (await fetch(url, { cache: 'no-cache' })).text()).trim().split(/\r?\n/);
   const cols = head.split(',');
   return lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v])));
 }
@@ -158,8 +158,10 @@ async function initDb() {
   await setup.query(`SET autoinstall_extension_repository = '${VENDOR}duckdb/extensions'`);
   await setup.close();
   // Whole-file fetch: simple static servers (python http.server) don't do range requests.
+  // 'no-cache' = always revalidate (unchanged files aren't downloaded again), so new pipeline output
+  // is picked up even though simple servers send no cache headers.
   for (const f of ['cell_month.parquet', 'taxa.parquet']) {
-    const res = await fetch(DATA + f);
+    const res = await fetch(DATA + f, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`${f}: HTTP ${res.status}`);
     await db.registerFileBuffer(f, new Uint8Array(await res.arrayBuffer()));
   }
