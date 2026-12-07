@@ -472,18 +472,3 @@ group_names:
   Mnemiopsis: Comb jellies
   Caulerpa: Green algae
   Hymenoscyphus: Cup fungi
-
-# Step 4 (pipeline/04_occupancy.py): dynamic occupancy model per species with effort.
-occupancy:
-  presence: {min_records: 1, min_days: 1, min_months: 1}  # observation y = 1 if a cell-year meets this rule
-  rings: 2              # cells modelled: cells with records + this many H3 rings around them
-  period_years: 3       # time step: a cell counts as detected in a period if it has records in any of its years
-  effort:               # E from step 3 without the species' own records: its class, if enough remains, else all
-    min_other_species: 3
-    min_other_records: 100000
-  priors:               # MAP instead of pure maximum likelihood (no repeat surveys to separate detection)
-    eps: {mean: 0.05, strength: 40}    # local extinction per year: Beta prior (strength = a + b)
-    psi0: {mean: 0.05, strength: 20}   # occupancy in the first period: Beta prior
-    log_q_sd: 1.0                      # detectability q: log-normal around 1 / median effort at detections
-  max_iter: 300         # EM iterations
-  tol: 1.0e-6           # stop when the relative change of the log posterior is below this

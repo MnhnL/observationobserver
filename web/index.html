@@ -53,7 +53,7 @@
         <label>distinct days ≥ <input id="minDays" type="number" min="1" value="1"></label>
         <label>distinct months ≥ <input id="minMonths" type="number" min="1" max="12" value="1"></label>
       </fieldset>
-      <label title="Records mode: a cell counts as lost after more than this many years without records; shorter gaps are bridged. A last record within this many years of the data's end counts as still present (reporting lag). Not used in model mode (losses come from the model).">lost after &gt; <input id="lossYears" type="number" min="1" value="5"> years without records</label>
+      <label title="Fronts: a cell counts as lost after more than this many years without records; shorter gaps are bridged. A last record within this many years of the data's end counts as still present (reporting lag).">lost after &gt; <input id="lossYears" type="number" min="1" value="5"> years without records</label>
     </details>
     <div id="status">Loading…</div>
   </div>
@@ -76,7 +76,6 @@
           <option value="age" selected>age</option>
           <option value="first">first appearance</option>
           <option value="count">records in cell-year</option>
-          <option value="prob">occupancy probability (model)</option>
           <option value="fixed">fixed</option>
         </select>
       </label>
@@ -87,11 +86,6 @@
           <option value="cividis">cividis (colour-blind safe)</option>
         </select>
       </label>
-      <div class="row seg" title="records: cells and fronts from the records (Advanced thresholds). model: occupancy probabilities from pipeline/04_occupancy.py (effort-corrected; includes cells without records).">Data
-        <label><input type="radio" name="source" value="records" checked><span>records</span></label>
-        <label><input type="radio" name="source" value="model"><span>model</span></label>
-      </div>
-      <label class="row" title="Model only: cell opacity = occupancy probability. Off: cells with p &gt; 0.5 drawn fully, others hidden."><input id="probOpacity" type="checkbox" checked> Opacity from probability</label>
       <label class="row"><input id="showCells" type="checkbox" checked> Show presence cells</label>
       <label class="row" title="Line where cells change between occupied and not at the current time (first presence per cell under the Advanced thresholds). Cells without records count as never occupied, so the line closes. Red = advancing (neighbour occupied next), blue = retreating (neighbour was lost, see &quot;lost after&quot; in Advanced), grey = data or range edge (neighbour never occupied)."><input id="fronts" type="checkbox"> Fronts</label>
       <label class="row" title="Translucent fill of the area enclosed by the front lines (occupied at the current time)"><input id="frontFill" type="checkbox"> Fill occupied area</label>

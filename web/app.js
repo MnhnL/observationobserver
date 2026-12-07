@@ -150,7 +150,7 @@ function ramp(t) {
 async function initDb() {
   // Local DuckDB-WASM build (exception-handling variant).
   const worker = new Worker(`${VENDOR}duckdb/duckdb-browser-eh.worker.js`);
-  db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
   await db.instantiate(`${VENDOR}duckdb/duckdb-eh.wasm`);
   // Load extensions (parquet) from vendor/ instead of extensions.duckdb.org.
   const setup = await db.connect();
@@ -192,14 +192,12 @@ const state = {
   presence: [],         // [{hex, year, n, m0}] cell-years meeting the criteria
   cells: [],            // [{hex, first, years: Int16Array, times: Float32Array, counts: Int32Array}], sorted by year
   firstSeen: new Map(), // hex → time of first presence (for points of interest)
-  view: [],             // cells drawn: state.cells (records) or model.cells (model)
-  byHex: new Map(),     // hex → record cell (for the model's record-based colours)
   probe: null,          // last Shift+click search {lng, lat, until}, drawn as a fading circle
   maxCount: 1,          // max records in any cell-year of the species (colour scale)
   alpha: new Float32Array(0), rgb: [],   // per cell, for the current t
   fresh: [], flashI: [],                 // cells flashing now, and their intensity
 };
-let db, conn, presenceStmt, overlay, setProjection;
+let conn, presenceStmt, overlay, setProjection;
 
 // playback speed, years per second (radio buttons 0.5 / 1 / 2)
 const speed = () => +document.querySelector('input[name=speed]:checked').value;
@@ -264,7 +262,6 @@ function cellColor(c, t, by) {
 }
 function legendHtml(by) {
   const bar = `<div class="bar" style="background:linear-gradient(90deg,${palette().map((c) => `rgb(${c})`).join(',')})"></div>`;
-  if (by === 'prob') return `<span>p = 0</span>${bar}<span>1</span>`;
   if (by === 'age') return `<span>${AGE_MAX}+ y ago</span>${bar}<span>now</span>`;
   if (by === 'first') return `<span>${state.minYear}</span>${bar}<span>${state.maxYear}</span>`;
   if (by === 'count') return `<span>1 record</span>${bar}<span>${state.maxCount.toLocaleString()}</span>`;
@@ -306,82 +303,6 @@ function probe(lng, lat) {
   const fade = () => { drawLayers(); if (performance.now() < state.probe.until) requestAnimationFrame(fade); };
   if (!state.raf) requestAnimationFrame(fade);
 }
-// ---------- model occupancy (pipeline/04_occupancy.py) ----------
-// Per species data/occupancy/<key>.json (parameters, period length, diagnostics) and <key>.parquet
-// (per cell the occupancy probability u for every period, 0-255), written as soon as the species is
-// fitted. A period's value holds from the period's start; in between it is interpolated, so cells
-// and fronts animate smoothly.
-const model = { key: null, cells: null, meta: null }; // cells: [{hex, u: Uint8Array, observed, arrival}]
-const useModel = () => document.querySelector('input[name=source]:checked').value === 'model';
-
-async function loadModel(key) {
-  const res = await fetch(`${DATA}occupancy/${key}.json`);
-  if (res.status === 404) return { meta: null, cells: [] }; // not fitted (yet)
-  if (!res.ok) throw new Error(`occupancy/${key}.json: HTTP ${res.status}`);
-  const meta = await res.json();
-  const file = `occ_${key}.parquet`;
-  const pq = await fetch(`${DATA}occupancy/${key}.parquet`);
-  if (!pq.ok) throw new Error(`occupancy/${key}.parquet: HTTP ${pq.status}`);
-  await db.registerFileBuffer(file, new Uint8Array(await pq.arrayBuffer()));
-  const r = rows(await conn.query(`SELECT format('{:x}', h3) AS hex, u, observed FROM '${file}'`));
-  const cells = r.map((d) => ({ hex: d.hex, u: Uint8Array.from(d.u), observed: d.observed }));
-  model.meta = meta; // modelIntervals needs the period length
-  for (const c of cells) {
-    const iv = modelIntervals(c);
-    c.arrival = iv.length ? iv[0] : Infinity; // first time the model considers the cell occupied
-  }
-  return { meta, cells };
-}
-
-// Load the selected species' model results if the model is the data source.
-async function syncModel() {
-  if (!useModel()) { model.key = null; model.cells = null; return; }
-  const key = $('taxon').value;
-  if (model.key === key && model.cells) return;
-  model.key = key;
-  model.cells = null;
-  model.meta = null;
-  try {
-    const { meta, cells } = await loadModel(key);
-    if (model.key !== key) return; // another species selected meanwhile
-    model.cells = cells;
-    model.meta = meta;
-    if (!meta) { status('model: no results for this species yet (pipeline/04_occupancy.py)'); return; }
-    const p = meta.params, d = meta.diagnostics;
-    status(`model: extinction ${(100 * p.eps_per_year).toFixed(0)} %/yr, colonisation per occupied neighbour ` +
-      `${(100 * p.gamma1_per_year).toFixed(1)} %/yr, effort ${meta.effort_group}, ` +
-      `${p.converged ? 'converged' : 'NOT converged'} (${p.iterations} it)` +
-      (d.speed_km_per_year_europe != null ? `, Europe ~${d.speed_km_per_year_europe} km/yr` : ''));
-  } catch (e) {
-    status(`model: ${e.message}`);
-  }
-}
-
-// Occupancy probability of a model cell at time t. A period's value holds from the period's start
-// (a record anywhere in the period means present from its start; arrivals may thus show up to one
-// period before the first record); in between it is interpolated.
-function uAt(c, t) {
-  const P = model.meta.period_years;
-  const x = (t - model.meta.first_year) / P;
-  const i = Math.floor(x), f = x - i;
-  const at = (k) => c.u[Math.min(Math.max(k, 0), c.u.length - 1)] / 255;
-  return at(i) + (at(i + 1) - at(i)) * f;
-}
-
-// Occupancy intervals of a model cell: where the interpolated u is above 0.5.
-function modelIntervals(c) {
-  const out = [];
-  const { first_year: y0, period_years: P } = model.meta;
-  const u = (k) => c.u[k] / 255;
-  if (u(0) > 0.5) out.push(y0);
-  for (let k = 0; k + 1 < c.u.length; k++) {
-    const a = u(k), b = u(k + 1);
-    if ((a > 0.5) !== (b > 0.5)) out.push(y0 + P * (k + (0.5 - a) / (b - a))); // crossing time
-  }
-  if (out.length % 2) out.push(Infinity); // still occupied at the end
-  return Float64Array.from(out);
-}
-
 // ---------- fronts: zero line of a signed time distance (level-set method) ----------
 // Each cell has occupancy intervals [start, end) (end = Infinity: still present at the data's end),
 // from the presence years under the current thresholds: gaps of up to `lossYears` years without
@@ -417,9 +338,8 @@ function intervals(c, lossYears) {
 // never occupied (no intervals), so every zero line around the data closes.
 function frontValues() {
   const lossYears = Math.max(1, +$('lossYears').value || 5);
-  const src = useModel() ? model.cells ?? [] : state.cells;
-  const values = new Map(src.map((c) => [c.hex, useModel() ? modelIntervals(c) : intervals(c, lossYears)]));
-  for (const c of src) {
+  const values = new Map(state.cells.map((c) => [c.hex, intervals(c, lossYears)]));
+  for (const c of state.cells) {
     for (const h of h3.gridDisk(c.hex, 1)) if (!values.has(h)) values.set(h, NONE);
   }
   return values;
@@ -601,8 +521,6 @@ async function loadTaxon({ reset = false } = {}) {
   });
   state.maxCount = state.presence.reduce((m, d) => Math.max(m, d.n), 1);
   state.firstSeen = new Map(state.cells.map((c) => [c.hex, c.times[0]]));
-  state.byHex = new Map(state.cells.map((c) => [c.hex, c]));
-  await syncModel();
   syncFront();
   computeHist();
   status(`${state.presence.length.toLocaleString()} cell-years, ${state.cells.length.toLocaleString()} cells · ${Math.round(performance.now() - t0)} ms`);
@@ -675,9 +593,7 @@ function firstYear() {
 }
 
 function render() {
-  if (useModel()) return renderModel();
   const { cells, t } = state;
-  state.view = cells;
   const h = halfLife();
   const by = $('colorBy').value;
   const flashOn = $('flash').checked;
@@ -705,59 +621,6 @@ function render() {
   $('legend').innerHTML = legendHtml(by);
 }
 
-// Model source. Opacity: the occupancy probability p at time t ("Opacity from probability"), or
-// else full for p > 0.5 and hidden below. Colour: the same modes as for records, using the model's
-// arrival (first appearance) or the cell's records (age, count); cells without records are grey
-// for the record-based modes. 'prob' colours by p itself.
-const ESTIMATED = [150, 150, 150];
-function modelColor(c, u, t, by) {
-  if (by === 'prob') return ramp(u);
-  if (by === 'first') {
-    return Number.isFinite(c.arrival) ? ramp((c.arrival - state.minYear) / Math.max(state.maxYear - state.minYear, 1)) : ESTIMATED;
-  }
-  if (by === 'age' || by === 'count') {
-    const rec = state.byHex.get(c.hex);
-    const i = rec ? lastIdx(rec.times, t) : -1;
-    if (i < 0) return ESTIMATED; // no record (yet): purely estimated
-    return by === 'age' ? ramp(1 - (t - rec.times[i]) / AGE_MAX) : ramp(Math.log1p(rec.counts[i]) / Math.log1p(state.maxCount));
-  }
-  return FIXED;
-}
-
-function renderModel() {
-  const cells = model.cells ?? [];
-  const by = $('colorBy').value;
-  const probOpacity = $('probOpacity').checked;
-  const alpha = new Float32Array(cells.length);
-  const rgb = new Array(cells.length);
-  let occupied = 0, expected = 0;
-  cells.forEach((c, i) => {
-    const u = uAt(c, state.t);
-    expected += u;
-    if (u > 0.5) occupied++;
-    alpha[i] = probOpacity ? (u < MIN_ALPHA ? 0 : u) : (u > 0.5 ? 1 : 0);
-    if (alpha[i]) rgb[i] = modelColor(c, u, state.t, by);
-  });
-  Object.assign(state, { view: cells, alpha, rgb, fresh: [], flashI: [] });
-  drawLayers();
-  $('yearLabel').textContent = timeLabel(state.t);
-  $('stats').textContent = `model: ${occupied.toLocaleString()} cells occupied (p > 0.5) · ` +
-    `${Math.round(expected).toLocaleString()} expected`;
-  $('legend').innerHTML = legendHtml(by) + (by === 'age' || by === 'count' || by === 'first'
-    ? `<span style="display:inline-block;width:12px;height:10px;border-radius:2px;background:rgb(${ESTIMATED})"></span><span>${by === 'first' ? 'never' : 'no record'}</span>`
-    : '');
-}
-
-// Options that only make sense for one data source: enable/disable them with the source.
-function syncSourceControls() {
-  const m = useModel();
-  $('probOpacity').disabled = !m;
-  $('lossYears').disabled = m; // model mode: losses come from the model
-  const prob = $('colorBy').querySelector('option[value=prob]');
-  prob.disabled = !m;
-  if (!m && $('colorBy').value === 'prob') $('colorBy').value = 'age';
-}
-
 // Cells layer + flash layer for (re)appearing cells.
 function drawLayers() {
   const k = (i) => state.flashI[i] ** 2;
@@ -765,7 +628,7 @@ function drawLayers() {
     layers: [
       new PolygonLayer({
         id: 'cells',
-        data: state.view,
+        data: state.cells,
         getPolygon: (c) => outline(c.hex),
         getFillColor: (c, { index }) => state.alpha[index] ? [...state.rgb[index], Math.round(217 * state.alpha[index])] : [0, 0, 0, 0],
         updateTriggers: { getFillColor: [state.alpha] },
@@ -907,10 +770,6 @@ async function main() {
         return `${o.info(object)}\n${r < NEVER ? `reached ${timeLabel(r)}` : 'not reached by this species'}`;
       }
       if (!object || layer?.id !== 'cells' || !state.alpha[index]) return null;
-      if (object.u) {
-        return `occupancy p = ${uAt(object, state.t).toFixed(2)} (model)\n` +
-          `${object.observed ? 'cell has records' : 'no records: estimated'}\n${object.hex}`;
-      }
       const i = lastIdx(object.times, state.t);
       return `first ${object.first} · last ${object.years[i]} (${object.counts[i].toLocaleString()} records)\n${object.hex}`;
     },
@@ -956,11 +815,6 @@ async function main() {
   $('fronts').onchange = syncFront;
   $('lossYears').onchange = syncFront;
   $('showCells').onchange = () => drawLayers();
-  $('probOpacity').onchange = () => render();
-  syncSourceControls();
-  for (const r of document.querySelectorAll('input[name=source]')) {
-    r.onchange = async () => { syncSourceControls(); await syncModel(); syncFront(); render(); };
-  }
   $('frontFill').onchange = () => drawLayers();
   for (const c of document.querySelectorAll('.overlay')) c.onchange = () => drawLayers();
   $('year').oninput = (e) => setTime(+e.target.value);
