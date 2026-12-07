@@ -1,0 +1,7 @@
+# generated data (pipeline outputs, extracts, caches, logs)
+data/
+# Python environment
+.venv/
+__pycache__/
+# downloaded libraries and basemap (regenerate with scripts/vendor.py)
+web/vendor/

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>observationobserver</title>
+  <!-- all libraries are local (scripts/vendor.py); the page needs no internet -->
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <script src="vendor/maplibre-gl.js"></script>
+  <!-- deck.gl's bundle expects h3-js as a global -->
+  <script src="vendor/h3-js.umd.js"></script>
+  <script src="vendor/deck.gl.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- left: species and timeline -->
+  <div id="panel" class="panel">
+    <h1>observationobserver</h1>
+    <label>Taxon <select id="taxon"></select></label>
+    <figure id="photo" hidden>
+      <img alt="">
+      <figcaption></figcaption>
+    </figure>
+    <div class="row">
+      <button id="play" title="Play/pause (Space) · ←/→ one year">▶</button>
+      <div class="track">
+        <canvas id="hist" title="Records per year in cells meeting the criteria (log scale)"></canvas>
+        <input id="year" type="range" step="1">
+      </div>
+      <span id="yearLabel"></span>
+    </div>
+    <div id="stats"></div>
+    <div id="legend"></div>
+
+    <details id="advanced" class="section">
+      <summary>Advanced</summary>
+      <div class="row seg">Speed
+        <label><input type="radio" name="speed" value="0.5"><span>0.5</span></label>
+        <label><input type="radio" name="speed" value="1" checked><span>1</span></label>
+        <label><input type="radio" name="speed" value="2"><span>2</span></label>
+        years/s
+      </div>
+      <div class="fade">
+        <div class="row"><span>Fade out</span><span id="fadeLabel"></span></div>
+        <input id="fade" type="range" min="0" max="100" step="1" value="28">
+        <div class="row ends"><span>cumulative</span><span>current year only</span></div>
+      </div>
+      <fieldset>
+        <legend>Cell present in a year if</legend>
+        <label>records ≥ <input id="minRecords" type="number" min="1" value="1"></label>
+        <label>distinct days ≥ <input id="minDays" type="number" min="1" value="1"></label>
+        <label>distinct months ≥ <input id="minMonths" type="number" min="1" max="12" value="1"></label>
+      </fieldset>
+      <label title="Records mode: a cell counts as lost after more than this many years without records; shorter gaps are bridged. A last record within this many years of the data's end counts as still present (reporting lag). Not used in model mode (losses come from the model).">lost after &gt; <input id="lossYears" type="number" min="1" value="5"> years without records</label>
+    </details>
+    <div id="status">Loading…</div>
+  </div>
+
+  <!-- right: display options -->
+  <div id="display" class="panel">
+    <details class="section" open>
+      <summary>Display</summary>
+      <div class="fade">
+        <div class="row"><span>Backdrop map</span><span id="backdropLabel">30%</span></div>
+        <input id="backdrop" type="range" min="0" max="100" step="5" value="30">
+      </div>
+      <div class="row seg">Map
+        <label><input type="radio" name="proj" value="globe" checked><span>globe</span></label>
+        <label><input type="radio" name="proj" value="mercator"><span>flat</span></label>
+      </div>
+      <label class="row"><input id="flash" type="checkbox" checked> Flash newly appearing cells</label>
+      <label class="row">Colour by
+        <select id="colorBy">
+          <option value="age" selected>age</option>
+          <option value="first">first appearance</option>
+          <option value="count">records in cell-year</option>
+          <option value="prob">occupancy probability (model)</option>
+          <option value="fixed">fixed</option>
+        </select>
+      </label>
+      <label class="row">Palette
+        <select id="palette">
+          <option value="viridis" selected>viridis</option>
+          <option value="inferno">inferno</option>
+          <option value="cividis">cividis (colour-blind safe)</option>
+        </select>
+      </label>
+      <div class="row seg" title="records: cells and fronts from the records (Advanced thresholds). model: occupancy probabilities from pipeline/04_occupancy.py (effort-corrected; includes cells without records).">Data
+        <label><input type="radio" name="source" value="records" checked><span>records</span></label>
+        <label><input type="radio" name="source" value="model"><span>model</span></label>
+      </div>
+      <label class="row" title="Model only: cell opacity = occupancy probability. Off: cells with p &gt; 0.5 drawn fully, others hidden."><input id="probOpacity" type="checkbox" checked> Opacity from probability</label>
+      <label class="row"><input id="showCells" type="checkbox" checked> Show presence cells</label>
+      <label class="row" title="Line where cells change between occupied and not at the current time (first presence per cell under the Advanced thresholds). Cells without records count as never occupied, so the line closes. Red = advancing (neighbour occupied next), blue = retreating (neighbour was lost, see &quot;lost after&quot; in Advanced), grey = data or range edge (neighbour never occupied)."><input id="fronts" type="checkbox"> Fronts</label>
+      <label class="row" title="Translucent fill of the area enclosed by the front lines (occupied at the current time)"><input id="frontFill" type="checkbox"> Fill occupied area</label>
+      <fieldset>
+        <legend>Points of interest</legend>
+        <label><input type="checkbox" class="overlay" value="ports"> Container ports (top 52, 2025)</label>
+        <label><input type="checkbox" class="overlay" value="airports"> Airports (top 50 by passengers, 2025)</label>
+        <label title="Hit = first record of the species in the point's H3 cell or a neighbouring cell"><input id="poiReached" type="checkbox" checked> only once reached by the species</label>
+      </fieldset>
+    </details>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

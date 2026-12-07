@@ -1,0 +1,489 @@
+# GBIF snapshot (AWS open data). Snapshots >= 2026-08-01 use Catalogue of Life XR keys.
+snapshot: "2026-12-01"
+s3_bucket: gbif-open-data-eu-central-1
+s3_region: eu-central-1
+
+# DuckDB resources for the extract (the default memory limit got it OOM-killed)
+memory_limit: 4GB
+threads: 8
+
+# Cutoff: only records with year >= this are extracted (step 2 can apply a later one).
+min_year: 1950
+
+# Target taxa: CoL XR accepted species keys (GBIF `specieskey`).
+# Resolved via https://api.gbif.org/v2/species/match?checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b
+taxa:
+  - key: "PNVYQ"
+    name: Harmonia axyridis
+    vernacular: Harlequin ladybird
+  - key: "6ZXPP"
+    name: Streptopelia decaocto
+    vernacular: Eurasian collared dove
+  - key: "7W7FR"
+    name: Pacifastacus leniusculus
+    vernacular: Signal crayfish
+  - key: "657NL"
+    name: Aedes japonicus
+    vernacular: Asian bush mosquito
+  # Invasive plants
+  - key: "793ZB"
+    name: Reynoutria japonica
+    vernacular: Japanese knotweed
+  - key: "3PJSV"
+    name: Impatiens glandulifera
+    vernacular: Himalayan balsam
+  - key: "BCBF"
+    name: Ailanthus altissima
+    vernacular: Tree of heaven
+  - key: "5TZQZ"
+    name: Ambrosia artemisiifolia
+    vernacular: Common ragweed
+  - key: "6LS3M"
+    name: Heracleum mantegazzianum
+    vernacular: Giant hogweed
+  - key: "6YGST"
+    name: Senecio inaequidens
+    vernacular: Narrow-leaved ragwort
+  - key: "4LTW6"
+    name: Pontederia crassipes
+    vernacular: Water hyacinth
+  - key: "3S7LR"
+    name: Lantana camara
+    vernacular: Lantana
+  # VectorNet (ECDC/EFSA) priority vectors, as mapped on ecdc.europa.eu (Dec 2026).
+  # Complexes (s.l., a/b) are listed as their member species.
+  # Ticks
+  - key: "34WN9"
+    name: Dermacentor reticulatus
+    vernacular: Ornate dog tick
+  - key: "6MGGQ"
+    name: Hyalomma lusitanicum
+  - key: "PPCJ9"
+    name: Hyalomma marginatum
+  - key: "3QGK6"
+    name: Ixodes persulcatus
+    vernacular: Taiga tick
+  - key: "3QGLK"
+    name: Ixodes ricinus
+    vernacular: Castor bean tick
+  - key: "78THD"
+    name: Rhipicephalus sanguineus
+    vernacular: Brown dog tick
+  # Sand flies
+  - key: "77B92"
+    name: Phlebotomus alexandri
+  - key: "77B6T"
+    name: Phlebotomus ariasi
+  - key: "4GF3Y"
+    name: Phlebotomus mascittii
+  - key: "4GF4T"
+    name: Phlebotomus neglectus
+  - key: "4GF5P"
+    name: Phlebotomus papatasi
+  - key: "4GF5X"
+    name: Phlebotomus perfiliewi
+  - key: "4GF5Z"
+    name: Phlebotomus perniciosus
+  - key: "6VBSM"
+    name: Phlebotomus sergenti
+  - key: "4GF8J"
+    name: Phlebotomus tobbi
+  # Invasive mosquitoes (Aedes japonicus is listed above)
+  - key: "89W72"
+    name: Aedes aegypti
+    vernacular: Yellow fever mosquito
+  - key: "89W76"
+    name: Aedes albopictus
+    vernacular: Asian tiger mosquito
+  - key: "657NB"
+    name: Aedes koreicus
+    vernacular: Korean bush mosquito
+  # Native mosquitoes
+  - key: "64VWT"
+    name: Aedes caspius
+  - key: "64W8K"
+    name: Aedes detritus
+  - key: "64W5H"
+    name: Aedes vexans
+    vernacular: Inland floodwater mosquito
+  - key: "66VTZ"
+    name: Anopheles claviger
+  - key: "5V886"
+    name: Anopheles maculipennis
+  - key: "6787Y"
+    name: Anopheles messeae
+  - key: "677TF"
+    name: Anopheles daciae
+  - key: "5V7X3"
+    name: Anopheles plumbeus
+  - key: "Y93X"
+    name: Coquillettidia richiardii
+  - key: "32BHZ"
+    name: Culex modestus
+  - key: "32BN2"
+    name: Culex perexiguus
+  - key: "32BNW"
+    name: Culex pipiens
+    vernacular: Common house mosquito
+  - key: "8BMP3"
+    name: Culex torrentium
+  - key: "32BX2"
+    name: Culex theileri
+  - key: "8BMP7"
+    name: Culex tritaeniorhynchus
+  - key: "32DK3"
+    name: Culiseta annulata
+  # Biting midges
+  - key: "32CCH"
+    name: Culicoides chiopterus
+  - key: "32CFD"
+    name: Culicoides dewulfi
+  - key: "32CPK"
+    name: Culicoides imicola
+  - key: "32CZF"
+    name: Culicoides newsteadi
+  - key: "32D2Q"
+    name: Culicoides obsoletus
+  - key: "6BPQV"
+    name: Culicoides scoticus
+  - key: "32D7R"
+    name: Culicoides pulicaris
+  - key: "6BPZP"
+    name: Culicoides delta  # VectorNet name: Culicoides lupicaris
+  - key: "8BNW6"
+    name: Culicoides punctatus
+  # --- European perspective: invading / expanding / recovering / declining (status is informational) ---
+  # Mammals
+  - key: "4MPXY"
+    name: Procyon lotor
+    vernacular: "Raccoon"
+    status: invading
+  - key: "4859P"
+    name: Nyctereutes procyonoides
+    vernacular: "Raccoon dog"
+    status: invading
+  - key: "4VNCY"
+    name: Sciurus carolinensis
+    vernacular: "Eastern grey squirrel"
+    status: invading
+  - key: "6RRQT"
+    name: Myocastor coypus
+    vernacular: "Coypu"
+    status: invading
+  - key: "R6M2J"
+    name: Neogale vison
+    vernacular: "American mink"
+    status: invading
+  - key: "QLX7"
+    name: Canis aureus
+    vernacular: "Golden jackal"
+    status: expanding
+  - key: "QLXL"
+    name: Canis lupus
+    vernacular: "Grey wolf"
+    status: recovering
+  - key: "79Y2K"
+    name: Sciurus vulgaris
+    vernacular: "Red squirrel"
+    status: declining
+  - key: "ZFXR"
+    name: Cricetus cricetus
+    vernacular: "European hamster"
+    status: declining
+  # Birds
+  - key: "4PKCM"
+    name: Psittacula krameri
+    vernacular: "Rose-ringed parakeet"
+    status: invading
+  - key: "C5KM"
+    name: Alopochen aegyptiaca
+    vernacular: "Egyptian goose"
+    status: invading
+  - key: "56LQB"
+    name: Threskiornis aethiopicus
+    vernacular: "African sacred ibis"
+    status: invading
+  - key: "4BMPH"
+    name: Oxyura jamaicensis
+    vernacular: "Ruddy duck"
+    status: invading
+  - key: "6DYRB"
+    name: Egretta garzetta
+    vernacular: "Little egret"
+    status: expanding
+  - key: "6ZXPY"
+    name: Streptopelia turtur
+    vernacular: "European turtle dove"
+    status: declining
+  - key: "6V58Q"
+    name: Perdix perdix
+    vernacular: "Grey partridge"
+    status: declining
+  - key: "7FFJL"
+    name: Vanellus vanellus
+    vernacular: "Northern lapwing"
+    status: declining
+  # Reptiles & amphibians
+  - key: "C8JV7"
+    name: Trachemys scripta
+    vernacular: "Pond slider"
+    status: invading
+  - key: "LN27W"
+    name: Aquarana catesbeiana  # better known as Lithobates catesbeianus
+    vernacular: "American bullfrog"
+    status: invading
+  - key: "5CBC9"
+    name: Xenopus laevis
+    vernacular: "African clawed frog"
+    status: invading
+  - key: "6XB2G"
+    name: Salamandra salamandra
+    vernacular: "Fire salamander"
+    status: declining
+  - key: "39LXD"
+    name: Emys orbicularis
+    vernacular: "European pond turtle"
+    status: declining
+  # Fish
+  - key: "6RW9X"
+    name: Neogobius melanostomus
+    vernacular: "Round goby"
+    status: invading
+  - key: "4P9F3"
+    name: Pseudorasbora parva
+    vernacular: "Topmouth gudgeon"
+    status: invading
+  - key: "4PWV4"
+    name: Pterois miles
+    vernacular: "Devil firefish"
+    status: invading
+  - key: "3RX8X"
+    name: Lagocephalus sceleratus
+    vernacular: "Silver-cheeked toadfish"
+    status: invading
+  - key: "DZZN"
+    name: Anguilla anguilla
+    vernacular: "European eel"
+    status: declining
+  # Insects & spiders
+  - key: "7G3C6"
+    name: Vespa velutina
+    vernacular: "Asian hornet"
+    status: invading
+  - key: "PJGX6"
+    name: Halyomorpha halys
+    vernacular: "Brown marmorated stink bug"
+    status: invading
+  - key: "4LV2Q"
+    name: Popillia japonica
+    vernacular: "Japanese beetle"
+    status: invading
+  - key: "ZXL8"
+    name: Cryptographis perspectalis  # better known as Cydalima perspectalis
+    vernacular: "Box tree moth"
+    status: invading
+  - key: "7FYMD"
+    name: Xylocopa violacea
+    vernacular: "Violet carpenter bee"
+    status: expanding
+  - key: "GGZL"
+    name: Argiope bruennichi
+    vernacular: "Wasp spider"
+    status: expanding
+  - key: "72P4Y"
+    name: Lucanus cervus
+    vernacular: "Stag beetle"
+    status: declining
+  - key: "3XDQM"
+    name: Maculinea arion  # better known as Phengaris arion
+    vernacular: "Large blue"
+    status: declining
+  # Molluscs
+  - key: "37M79"
+    name: Dreissena polymorpha
+    vernacular: "Zebra mussel"
+    status: invading
+  - key: "5ZYZK"
+    name: Corbicula fluminea
+    vernacular: "Asian clam"
+    status: invading
+  - key: "GMVT"
+    name: Arion vulgaris
+    vernacular: "Spanish slug"
+    status: invading
+  - key: "3Y44N"
+    name: Margaritifera margaritifera
+    vernacular: "Freshwater pearl mussel"
+    status: declining
+  # Crustaceans
+  - key: "3B3LX"
+    name: Eriocheir sinensis
+    vernacular: "Chinese mitten crab"
+    status: invading
+  - key: "7WLRT"
+    name: Procambarus clarkii
+    vernacular: "Red swamp crayfish"
+    status: invading
+  - key: "PQYN"
+    name: Callinectes sapidus
+    vernacular: "Atlantic blue crab"
+    status: invading
+  - key: "7R7BP"
+    name: Astacus astacus
+    vernacular: "Noble crayfish"
+    status: declining
+  # Other invertebrates
+  - key: "488VG"
+    name: Obama nungara
+    status: invading
+  - key: "6RMT2"
+    name: Mnemiopsis leidyi
+    vernacular: "Warty comb jelly"
+    status: invading
+  # Plants
+  - key: "4Y76S"
+    name: Solidago canadensis
+    vernacular: "Canada goldenrod"
+    status: invading
+  - key: "4T7YV"
+    name: Robinia pseudoacacia
+    vernacular: "Black locust"
+    status: invading
+  - key: "4N97Q"
+    name: Prunus serotina
+    vernacular: "Black cherry"
+    status: invading
+  - key: "39C89"
+    name: Elodea nuttallii
+    vernacular: "Nuttall's waterweed"
+    status: invading
+  - key: "3WDB2"
+    name: Ludwigia grandiflora
+    vernacular: "Water primrose"
+    status: invading
+  - key: "RG7K"
+    name: Carpobrotus edulis
+    vernacular: "Hottentot fig"
+    status: invading
+  - key: "GT52"
+    name: Arnica montana
+    vernacular: "Arnica"
+    status: declining
+  - key: "33J4F"
+    name: Cypripedium calceolus
+    vernacular: "Lady's-slipper orchid"
+    status: declining
+  - key: "B99P"
+    name: Agrostemma githago
+    vernacular: "Corncockle"
+    status: declining
+  # Fungi
+  - key: "VT9Z"
+    name: Clathrus archeri
+    vernacular: "Octopus stinkhorn"
+    status: invading
+  - key: "3NL6B"
+    name: Hymenoscyphus fraxineus
+    vernacular: "Ash dieback fungus"
+    status: invading
+  # Algae
+  - key: "VJVXV"
+    name: Caulerpa cylindracea
+    status: invading
+  - key: "SQQZW"
+    name: Sargassum muticum
+    vernacular: "Japanese wireweed"
+    status: invading
+
+# Step 2 (distill)
+h3_res: 4
+filters:
+  occurrence_status: [DETECTED, PRESENT]  # new GBIF vocab uses DETECTED
+  exclude_basis_of_record: [FOSSIL_SPECIMEN, LIVING_SPECIMEN]
+  exclude_issues: [ZERO_COORDINATE, COORDINATE_INVALID, COORDINATE_OUT_OF_RANGE, COUNTRY_COORDINATE_MISMATCH]
+  # Records without uncertainty are kept; ~ H3 res-4 edge length (26 km).
+  max_coordinate_uncertainty_m: 25000
+
+# Viewer annotation "<group> sp.": English name of the nearest higher taxon. Names here
+# (keyed by any ancestor's scientific name, nearest wins) override the automatic choice,
+# which is the first English name in COL of the nearest family-or-higher taxon.
+group_names:
+  Coccinellidae: Ladybirds
+  Columbidae: Pigeons and doves
+  Astacidae: Crayfish
+  Culicidae: Mosquitoes
+  Phlebotominae: Sand flies
+  Ceratopogonidae: Biting midges
+  Ixodidae: Hard ticks
+  Polygonaceae: Knotweeds
+  Balsaminaceae: Balsams
+  Simaroubaceae: Quassias
+  Asteraceae: Daisies
+  Apiaceae: Umbellifers
+  Pontederiaceae: Pickerelweeds
+  Verbenaceae: Verbenas
+  Aizoaceae: Ice plants
+  Anatidae: Ducks, geese and swans
+  Anguillidae: Eels
+  Apidae: Bees
+  Araneidae: Orb-weaver spiders
+  Ardeidae: Herons
+  Arionidae: Roundback slugs
+  Cambaridae: Crayfish
+  Canidae: Canids
+  Caryophyllaceae: Pinks
+  Charadriidae: Plovers and lapwings
+  Crambidae: Grass moths
+  Cricetidae: Hamsters and voles
+  Cyprinidae: Carps
+  Cyrenidae: Freshwater clams
+  Echimyidae: Spiny rats
+  Emydidae: Pond turtles
+  Fabaceae: Legumes
+  Geoplanidae: Land flatworms
+  Gobiidae: Gobies
+  Hydrocharitaceae: Waterweeds
+  Lucanidae: Stag beetles
+  Lycaenidae: Blues and coppers
+  Margaritiferidae: Freshwater mussels
+  Mustelidae: Mustelids
+  Onagraceae: Willowherbs
+  Orchidaceae: Orchids
+  Pentatomidae: Shield bugs
+  Phallaceae: Stinkhorns
+  Phasianidae: Pheasants and partridges
+  Pipidae: Clawed frogs
+  Portunidae: Swimming crabs
+  Procyonidae: Raccoons
+  Psittaculidae: Parrots
+  Ranidae: True frogs
+  Rosaceae: Roses
+  Salamandridae: Salamanders and newts
+  Sargassaceae: Wracks
+  Scarabaeidae: Scarab beetles
+  Sciuridae: Squirrels
+  Scorpaenidae: Scorpionfishes
+  Tetraodontidae: Pufferfishes
+  Threskiornithidae: Ibises
+  Varunidae: Crabs
+  Vespidae: Wasps and hornets
+  # genera whose ancestors have no English name in COL
+  Dreissena: Mussels
+  Mnemiopsis: Comb jellies
+  Caulerpa: Green algae
+  Hymenoscyphus: Cup fungi
+
+# Step 4 (pipeline/04_occupancy.py): dynamic occupancy model per species with effort.
+occupancy:
+  presence: {min_records: 1, min_days: 1, min_months: 1}  # observation y = 1 if a cell-year meets this rule
+  rings: 2              # cells modelled: cells with records + this many H3 rings around them
+  period_years: 3       # time step: a cell counts as detected in a period if it has records in any of its years
+  effort:               # E from step 3 without the species' own records: its class, if enough remains, else all
+    min_other_species: 3
+    min_other_records: 100000
+  priors:               # MAP instead of pure maximum likelihood (no repeat surveys to separate detection)
+    eps: {mean: 0.05, strength: 40}    # local extinction per year: Beta prior (strength = a + b)
+    psi0: {mean: 0.05, strength: 20}   # occupancy in the first period: Beta prior
+    log_q_sd: 1.0                      # detectability q: log-normal around 1 / median effort at detections
+  max_iter: 300         # EM iterations
+  tol: 1.0e-6           # stop when the relative change of the log posterior is below this
