@@ -251,6 +251,20 @@ const state = {
 };
 let conn, presenceStmt, overlay, setProjection;
 
+// Data sources: GBIF snapshot and processing date from cell_month.parquet's metadata (a03).
+async function loadProvenance() {
+  try {
+    const meta = Object.fromEntries(rows(await conn.query(
+      `SELECT decode(key) AS k, decode(value) AS v FROM parquet_kv_metadata('cell_month.parquet')`)).map((r) => [r.k, r.v]));
+    const snapshot = meta.gbif_snapshot ?? 'unknown';
+    $('srcSnapshot').textContent = snapshot;
+    $('srcCreated').textContent = meta.created?.slice(0, 10) ?? 'unknown';
+    $('secSources').querySelector('.sum').textContent = `GBIF ${snapshot}`;
+  } catch (e) {
+    console.warn('provenance', e);
+  }
+}
+
 // Right panel: what each closed section's heading says, and options shown only while the
 // setting they refine is on.
 function syncSettings() {
@@ -1001,6 +1015,7 @@ async function main() {
   window.addEventListener('resize', drawHist);
 
   await loadEws();
+  loadProvenance();
   await loadTaxon();
 }
 

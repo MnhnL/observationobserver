@@ -84,6 +84,21 @@ in the region yet, so treat the list as a triage list.
 The viewer outlines the region and lists the species. Rerun a01-a03 to add them to the
 map; they appear in the selector under *Early warning*.
 
+## Data sources
+
+| Source | Used for | Licence |
+|---|---|---|
+| [GBIF](https://www.gbif.org/) occurrence snapshot on [AWS Open Data](https://registry.opendata.aws/gbif/) (`snapshot` in `config.yaml`) | All records: the map, the histogram, the early warning | Per record: CC0, CC BY or CC BY-NC. Cite as in GBIF's [citation guidelines](https://www.gbif.org/citation-guidelines) |
+| [Catalogue of Life](https://www.catalogueoflife.org/) XR, via [ChecklistBank](https://www.checklistbank.org/) | Taxon keys (GBIF `specieskey`), group names, selector sections | CC BY 4.0 |
+| [List of invasive alien species of Union concern](https://www.gbif.org/dataset/79d65658-526c-4c78-9d24-1870d67f8439) (INBO, on GBIF) | 89 of the taxa in `config.yaml` | CC0 |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:50m | Basemap, the early warning region's outline | Public domain |
+| [Wikidata](https://www.wikidata.org/) and [Wikimedia Commons](https://commons.wikimedia.org/) | Species pictures (credit and licence under each) and Wikipedia links, looked up live | Wikidata CC0; pictures per file |
+| Wikipedia: [busiest container ports](https://en.wikipedia.org/wiki/List_of_busiest_container_ports), [busiest airports by passengers](https://en.wikipedia.org/wiki/List_of_busiest_airports_by_passenger_traffic) (2025) | Points of interest | CC BY-SA 4.0 |
+| Natural Earth, Wikidata, [OurAirports](https://ourairports.com/data/) | Port and airport coordinates | Public domain / CC0 |
+
+The viewer lists these under *Data sources*, with the snapshot and processing date of the
+data it shows.
+
 ## Tech stack
 
 - **Data:** [GBIF](https://www.gbif.org/) occurrence snapshot on AWS Open Data, read directly from S3

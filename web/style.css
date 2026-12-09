@@ -76,6 +76,8 @@ html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; colo
 #frontOpts { display: flex; flex-direction: column; gap: 4px; }
 .sub[hidden] { display: none; }
 .thresholds { gap: 10px; flex-wrap: wrap; }
+.sources { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 11px; color: #555; }
+.sources a { color: inherit; }
 .thresholds input { width: 44px; }
 
 /* species picture: a grey frame while loading or when none was found */
