@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>observationobserver</title>
+  <!-- all libraries are local (scripts/vendor.py); the page needs no internet -->
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <script src="vendor/maplibre-gl.js"></script>
+  <!-- deck.gl's bundle expects h3-js as a global -->
+  <script src="vendor/h3-js.umd.js"></script>
+  <script src="vendor/deck.gl.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- left: the species -->
+  <div id="panel" class="panel">
+    <h1>observationobserver</h1>
+    <label for="taxon">Taxon</label>
+    <div class="row">
+      <select id="taxon"></select>
+      <a id="wiki" class="iconbtn" target="_blank" rel="noopener" title="Wikipedia article">W</a>
+    </div>
+    <figure id="photo" data-state="loading">
+      <div class="frame"><img alt=""></div>
+      <figcaption></figcaption>
+    </figure>
+    <div id="stats"></div>
+
+    <details id="ews" class="section" open hidden>
+      <summary>Early warning</summary>
+      <div id="ewsInfo"></div>
+      <ol id="ewsList"></ol>
+    </details>
+  </div>
+
+  <!-- right: display and data settings, one collapsible section per topic; a closed section's
+       heading summarises its settings (app.js syncSettings) -->
+  <div id="display" class="panel">
+    <details id="secCells" class="section" open>
+      <summary>Cells <span class="sum"></span></summary>
+      <label class="row"><input id="showCells" type="checkbox" checked> Show presence cells</label>
+      <label class="row">Colour by
+        <select id="colorBy">
+          <option value="age" selected>age</option>
+          <option value="first">first appearance</option>
+          <option value="count">records in cell-year</option>
+          <option value="fixed">fixed</option>
+        </select>
+      </label>
+      <label class="row">Palette
+        <select id="palette">
+          <option value="viridis" selected>viridis</option>
+          <option value="inferno">inferno</option>
+          <option value="cividis">cividis (colour-blind safe)</option>
+        </select>
+      </label>
+      <div id="legend"></div>
+      <div class="fade">
+        <div class="row"><span>Fade out</span><span id="fadeLabel"></span></div>
+        <input id="fade" type="range" min="0" max="100" step="1" value="28">
+        <div class="row ends"><span>cumulative</span><span>current year only</span></div>
+      </div>
+      <label class="row"><input id="flash" type="checkbox" checked> Flash newly appearing cells</label>
+    </details>
+
+    <details id="secFronts" class="section">
+      <summary>Fronts <span class="sum"></span></summary>
+      <label class="row" title="Line where cells change between occupied and not at the current time (first presence per cell under the Advanced thresholds). Cells without records count as never occupied, so the line closes. Red = advancing (neighbour occupied next), blue = retreating (neighbour was lost, see &quot;lost after&quot; in Advanced), grey = data or range edge (neighbour never occupied)."><input id="fronts" type="checkbox"> Show fronts</label>
+      <div id="frontOpts" class="sub">
+        <label class="row" title="Translucent fill of the area enclosed by the front lines (occupied at the current time)"><input id="frontFill" type="checkbox"> Fill occupied area</label>
+        <label title="Fronts: a cell counts as lost after more than this many years without records; shorter gaps are bridged. A last record within this many years of the data's end counts as still present (reporting lag).">lost after &gt; <input id="lossYears" type="number" min="1" value="5"> years without records</label>
+      </div>
+    </details>
+
+    <details id="secPoi" class="section">
+      <summary>Points of interest <span class="sum"></span></summary>
+      <label class="row"><input type="checkbox" class="overlay" value="ports"> Container ports (top 52, 2025)</label>
+      <label class="row"><input type="checkbox" class="overlay" value="airports"> Airports (top 50 by passengers, 2025)</label>
+      <label id="poiOpts" class="row sub" title="Hit = first record of the species in the point's H3 cell or a neighbouring cell"><input id="poiReached" type="checkbox" checked> only once reached by the species</label>
+    </details>
+
+    <details id="secMap" class="section">
+      <summary>Map <span class="sum"></span></summary>
+      <div class="fade">
+        <div class="row"><span>Backdrop map</span><span id="backdropLabel">30%</span></div>
+        <input id="backdrop" type="range" min="0" max="100" step="5" value="30">
+      </div>
+      <div class="row seg">Projection
+        <label><input type="radio" name="proj" value="globe" checked><span>globe</span></label>
+        <label><input type="radio" name="proj" value="mercator"><span>flat</span></label>
+      </div>
+    </details>
+
+    <details id="secSources" class="section">
+      <summary>Data sources <span class="sum"></span></summary>
+      <ul class="sources">
+        <li><a href="https://www.gbif.org/" target="_blank" rel="noopener">GBIF</a> occurrence records,
+          snapshot <span id="srcSnapshot">–</span>, processed <span id="srcCreated">–</span>
+          (<a href="https://registry.opendata.aws/gbif/" target="_blank" rel="noopener">AWS Open Data</a>).
+          Licence per record: CC0, CC BY or CC BY-NC;
+          <a href="https://www.gbif.org/citation-guidelines" target="_blank" rel="noopener">how to cite</a>.</li>
+        <li><a href="https://www.catalogueoflife.org/" target="_blank" rel="noopener">Catalogue of Life</a> XR:
+          taxon keys and group names (CC BY 4.0).</li>
+        <li>Species list: curated, with the
+          <a href="https://www.gbif.org/dataset/79d65658-526c-4c78-9d24-1870d67f8439" target="_blank" rel="noopener">EU list
+          of invasive alien species of Union concern</a> (INBO) and the early warnings.</li>
+        <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>:
+          basemap and country outlines (public domain).</li>
+        <li><a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a> and
+          <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>:
+          species pictures (credit under each) and Wikipedia links.</li>
+        <li>Ports and airports: Wikipedia's lists of the busiest
+          <a href="https://en.wikipedia.org/wiki/List_of_busiest_container_ports" target="_blank" rel="noopener">container ports</a> and
+          <a href="https://en.wikipedia.org/wiki/List_of_busiest_airports_by_passenger_traffic" target="_blank" rel="noopener">airports</a>
+          (2025, CC BY-SA); coordinates from Natural Earth, Wikidata and
+          <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a>.</li>
+      </ul>
+    </details>
+
+    <details id="secData" class="section">
+      <summary>Data <span class="sum"></span></summary>
+      <div>A cell counts as present in a year if it has</div>
+      <div class="row thresholds">
+        <label>records ≥ <input id="minRecords" type="number" min="1" value="1"></label>
+        <label>days ≥ <input id="minDays" type="number" min="1" value="1" title="distinct days"></label>
+        <label>months ≥ <input id="minMonths" type="number" min="1" max="12" value="1" title="distinct months"></label>
+      </div>
+      <label class="row" title="Records without a month (or dated 1 January, a common placeholder) appear at a fixed pseudo-random point in their year instead of all on 1 January; cells of the same month appear spread over that month instead of at once. Off: start of the year / month."><input id="spreadDates" type="checkbox" checked> Spread unknown dates over the year</label>
+    </details>
+  </div>
+
+  <!-- bottom: timeline and playback -->
+  <div id="timebar" class="panel">
+    <div id="status">Loading…</div>
+    <button id="play" title="Play/pause (Space) · ←/→ one month, Shift+←/→ one year">▶</button>
+    <div class="track">
+      <canvas id="hist" title="Records per month, and per year behind them, in cells meeting the criteria (log scales)"></canvas>
+      <input id="year" type="range" step="1">
+    </div>
+    <span id="yearLabel"></span>
+    <label class="speed" title="Playback speed, years per second">
+      <input id="speed" type="range" min="-2" max="3" step="0.25" value="0">
+      <span id="speedLabel"></span>
+    </label>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

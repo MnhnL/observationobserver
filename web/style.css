@@ -1,0 +1,102 @@
+html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; color: #222; }
+:root { --bar: 58px; } /* height of the timeline bar at the bottom */
+#map { position: absolute; inset: 0; background: #0b1020; }
+
+/* floating panels: species + timeline on the left, display options on the right;
+   each scrolls on its own when the window is too short */
+.panel {
+  position: absolute; top: 12px; padding: 12px 14px; box-sizing: border-box;
+  max-height: calc(100vh - 36px - var(--bar)); overflow-y: auto;
+  background: rgba(255, 255, 255, 0.93); border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  display: flex; flex-direction: column; gap: 8px;
+}
+#panel { left: 12px; width: 280px; }
+#display { right: 12px; width: 250px; }
+.panel h1 { font-size: 15px; margin: 0; }
+.panel select { width: 100%; margin-top: 2px; }
+#taxon { flex: 1; width: auto; min-width: 0; margin: 0; }
+.iconbtn {
+  flex: none; width: 24px; height: 22px; display: grid; place-items: center; box-sizing: border-box;
+  border: 1px solid #ccc; border-radius: 4px; color: #222; text-decoration: none;
+  font: 600 14px/1 Georgia, 'Times New Roman', serif;
+}
+.iconbtn:hover { background: #f1f1f1; border-color: #999; }
+#colorBy, #palette { flex: 1; width: auto; margin: 0; }
+.row { display: flex; align-items: center; gap: 8px; }
+#lossYears { width: 52px; }
+.track { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#hist { display: block; width: 100%; height: 20px; cursor: pointer; }
+#year { width: 100%; margin: 0; }
+/* timeline bar: play, records histogram over the year slider, year, speed */
+#timebar {
+  top: auto; bottom: 12px; left: 12px; right: 12px; height: var(--bar); max-height: none; overflow: visible;
+  flex-direction: row; align-items: center; gap: 10px; padding: 8px 14px;
+}
+.speed { display: flex; align-items: center; gap: 6px; color: #555; }
+#speed { width: 110px; margin: 0; }
+#speedLabel { min-width: 4.5em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* map controls (zoom, attribution) above the timeline bar */
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: calc(var(--bar) + 12px); }
+#yearLabel { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4.8em; text-align: right; white-space: nowrap; }
+#play { width: 32px; }
+/* segmented radio buttons (map projection, speed) */
+.seg { gap: 4px; color: #555; }
+.seg input { display: none; }
+.seg span { display: inline-block; min-width: 2.2em; padding: 1px 6px; text-align: center; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.seg input:checked + span { background: #e8590c; border-color: #e8590c; color: #fff; }
+.fade { display: flex; flex-direction: column; gap: 2px; }
+.fade .row { justify-content: space-between; }
+#fadeLabel { color: #555; font-variant-numeric: tabular-nums; }
+#fade { width: 100%; margin: 0; }
+.fade .ends { font-size: 11px; color: #888; }
+#stats { color: #555; font-variant-numeric: tabular-nums; }
+#legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #555; }
+#legend .bar { flex: 1; height: 10px; border-radius: 3px; }
+/* status line, at the left end of the timeline bar */
+#status {
+  flex: none; width: 150px; font-size: 11px; color: #888;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* collapsible sections (Advanced, Display) */
+/* collapsible sections (Early warning; Cells, Fronts, Points of interest, Map, Data) */
+.section summary { cursor: pointer; color: #555; user-select: none; }
+.section[open] { display: flex; flex-direction: column; gap: 8px; }
+.section[open] summary { margin-bottom: 2px; }
+#ews { border-top: 1px solid #ddd; padding-top: 6px; }
+#display { gap: 0; padding-top: 6px; padding-bottom: 6px; }
+#display .section { padding: 6px 0; }
+#display .section + .section { border-top: 1px solid #ddd; }
+#display summary { font-weight: 600; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a closed section's heading summarises its settings */
+.section .sum { font-weight: 400; color: #888; font-size: 11px; }
+.section[open] .sum { display: none; }
+/* options that only apply while their parent setting is on */
+.sub { padding-left: 20px; }
+#frontOpts { display: flex; flex-direction: column; gap: 4px; }
+.sub[hidden] { display: none; }
+.thresholds { gap: 10px; flex-wrap: wrap; }
+.sources { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 11px; color: #555; }
+.sources a { color: inherit; }
+.thresholds input { width: 44px; }
+
+/* species picture: a grey frame while loading or when none was found */
+#photo { margin: 0; }
+#photo .frame {
+  position: relative; height: 150px; border-radius: 6px; overflow: hidden; background: #e4e4e4;
+  display: grid; place-items: center; color: #888; font-size: 12px;
+}
+#photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#photo[data-state=loading] .frame::after { content: 'Loading image…'; }
+#photo[data-state=none] .frame::after { content: 'No image found'; }
+#photo:not([data-state=ok]) img, #photo:not([data-state=ok]) figcaption { visibility: hidden; }
+#photo figcaption { font-size: 10px; color: #888; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#photo figcaption a { color: inherit; }
+
+/* early warning list */
+#ewsInfo { color: #555; }
+#ewsList { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+#ewsList li.shown { cursor: pointer; }
+#ewsList li.shown:hover b { text-decoration: underline; }
+#ewsList small { color: #666; }
+#ewsList .new { background: #c81e1e; color: #fff; border-radius: 3px; padding: 0 4px; font-size: 10px; text-transform: uppercase; }

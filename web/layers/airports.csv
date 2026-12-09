@@ -1,0 +1,51 @@
+rank,iata,name,country,passengers,lon,lat
+1,ATL,Hartsfield–Jackson Atlanta International Airport,United States,106302208,-84.4281,33.6367
+2,DXB,Dubai International Airport,United Arab Emirates,95192160,55.371,25.2498
+3,HND,Tokyo Haneda Airport,Japan,91679814,139.787,35.5497
+4,DFW,Dallas Fort Worth International Airport,United States,85660127,-97.038,32.8968
+5,PVG,Shanghai Pudong International Airport,China,84994548,121.805,31.1434
+6,ORD,O'Hare International Airport,United States,84856018,-87.9048,41.9786
+7,LHR,Heathrow Airport,United Kingdom,84482126,-0.4599,51.4707
+8,IST,Istanbul Airport,Turkey,84437710,28.7321,41.2749
+9,CAN,Guangzhou Baiyun International Airport,China,83582952,113.299,23.3924
+10,DEN,Denver International Airport,United States,82427962,-104.6738,39.86
+11,DEL,Indira Gandhi International Airport,India,78148081,77.0952,28.5556
+12,ICN,Seoul Incheon International Airport,South Korea,74126912,126.451,37.4691
+13,LAX,Los Angeles International Airport,United States,73709594,-118.408,33.9425
+14,CDG,Charles de Gaulle Airport,France,72029407,2.5541,49.009
+15,PEK,Beijing Capital International Airport,China,70742712,116.5967,40.0773
+16,SIN,Singapore Changi Airport,Singapore,69982000,103.994,1.3502
+17,AMS,Amsterdam Airport Schiphol,Netherlands,68771592,4.7639,52.3086
+18,MAD,Adolfo Suárez Madrid–Barajas Airport,Spain,68118754,-3.5722,40.4934
+19,SZX,Shenzhen Bao'an International Airport,China,66485213,113.8033,22.6395
+20,KUL,Kuala Lumpur International Airport,Malaysia,63409501,101.71,2.7456
+21,FRA,Frankfurt Airport,Germany,63189666,8.5584,50.0267
+22,BKK,Suvarnabhumi Airport,Thailand,62902183,100.747,13.6811
+23,JFK,John F. Kennedy International Airport,United States,62629455,-73.7793,40.6394
+24,HKG,Hong Kong International Airport,Hong Kong,60992000,113.9149,22.3118
+25,MCO,Orlando International Airport,United States,57675573,-81.309,28.4294
+26,BCN,Josep Tarradellas Barcelona–El Prat Airport,Spain,57483036,2.0785,41.2971
+27,TFU,Chengdu Tianfu International Airport,China,56686738,104.4413,30.3125
+28,BOM,Chhatrapati Shivaji Maharaj International Airport,India,55500000,72.8679,19.0887
+29,MIA,Miami International Airport,United States,55314661,-80.2898,25.796
+30,LAS,Harry Reid International Airport,United States,55030375,-115.1518,36.0834
+31,CGK,Soekarno–Hatta International Airport,Indonesia,54950000,106.656,-6.1256
+32,SFO,San Francisco International Airport,United States,54532613,-122.3748,37.6198
+33,DOH,Hamad International Airport,Qatar,54338667,51.6081,25.2731
+34,PKX,Beijing Daxing International Airport,China,53618949,116.414,39.5013
+35,CLT,Charlotte Douglas International Airport,United States,53600000,-80.9431,35.214
+36,JED,King Abdulaziz International Airport,Saudi Arabia,53400000,39.1574,21.6802
+37,SEA,Seattle–Tacoma International Airport,United States,52715181,-122.3103,47.4479
+38,MNL,Ninoy Aquino International Airport,Philippines,52020000,121.02,14.5086
+39,PHX,Phoenix Sky Harbor International Airport,United States,51618649,-112.0059,33.4353
+40,FCO,Leonardo da Vinci Rome Fiumicino Airport,Italy,50872356,12.252,41.8045
+41,HGH,Hangzhou Xiaoshan International Airport,China,50459018,120.4289,30.2361
+42,SHA,Shanghai Hongqiao International Airport,China,50151025,121.3343,31.1981
+43,CKG,Chongqing Jiangbei International Airport,China,50094770,106.6519,29.7123
+44,KMG,Kunming Changshui International Airport,China,49705725,102.9367,25.1103
+45,XIY,Xi'an Xianyang International Airport,China,48535594,108.7624,34.4422
+46,SAW,Istanbul Sabiha Gökçen International Airport,Turkey,48420757,29.3092,40.8986
+47,IAH,George Bush Intercontinental Airport,United States,48131213,-95.3414,29.9844
+48,TPE,Taoyuan International Airport,Taiwan,47795969,121.233,25.0777
+49,YYZ,Toronto Pearson International Airport,Canada,47300000,-79.6294,43.6759
+50,GRU,São Paulo/Guarulhos International Airport,Brazil,47188085,-46.47,-23.4313

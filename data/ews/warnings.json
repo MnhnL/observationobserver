@@ -1,0 +1,409 @@
+{
+  "created": "2026-12-09T12:21:21+00:00",
+  "snapshot": "2026-12-01",
+  "year": 2026,
+  "region": "LU",
+  "rings_km": [
+    50,
+    150,
+    300
+  ],
+  "model_metrics": {
+    "examples": 3802064,
+    "positives": 20809,
+    "arrivals": 7843,
+    "auc": 0.825,
+    "top_n": 20,
+    "arrivals_warned": 0.164,
+    "median_lead_years": 2.0,
+    "arrivals_warned_by_list_length": {
+      "5": 0.164,
+      "20": 0.164,
+      "100": 0.237,
+      "500": 0.41
+    }
+  },
+  "species_scored": 23853,
+  "warnings": [
+    {
+      "specieskey": "45KM4",
+      "name": "Nagusta goedelii",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0019,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 2015,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        18,
+        38
+      ],
+      "cells_before": 17,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "52M39",
+      "name": "Stigmella hybnerella",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0019,
+      "nearest_km": 41,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 1958,
+      "approach_km_per_year": 1.3,
+      "cells_recent": [
+        4,
+        13,
+        20
+      ],
+      "cells_before": 29,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "RXM4J",
+      "name": "Paratillus carus",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0018,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 2006,
+      "approach_km_per_year": 9.8,
+      "cells_recent": [
+        3,
+        12,
+        27
+      ],
+      "cells_before": 28,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6BPQV",
+      "name": "Culicoides scoticus",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0018,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 2008,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        3,
+        9,
+        36
+      ],
+      "cells_before": 42,
+      "new": false,
+      "in_config": true
+    },
+    {
+      "specieskey": "QPV7N",
+      "name": "Nycterosea obstipata",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0017,
+      "nearest_km": 41,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 2006,
+      "approach_km_per_year": 1.4,
+      "cells_recent": [
+        2,
+        17,
+        46
+      ],
+      "cells_before": 51,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6WNWT",
+      "name": "Puccinia modiolae",
+      "kingdom": "Fungi",
+      "class": "Pucciniomycetes",
+      "score": 0.0016,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 2018,
+      "approach_km_per_year": 11.0,
+      "cells_recent": [
+        2,
+        9,
+        32
+      ],
+      "cells_before": 6,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6FP8V",
+      "name": "Ephemera glaucops",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0015,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 1955,
+      "approach_km_per_year": 0.1,
+      "cells_recent": [
+        2,
+        18,
+        52
+      ],
+      "cells_before": 65,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6SBY6",
+      "name": "Notiophilus quadripunctatus",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0015,
+      "nearest_km": 43,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 1952,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        18,
+        42
+      ],
+      "cells_before": 40,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "3BTFF",
+      "name": "Euchromius ocellea",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0014,
+      "nearest_km": 41,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 2023,
+      "approach_km_per_year": 48.8,
+      "cells_recent": [
+        2,
+        5,
+        27
+      ],
+      "cells_before": 1,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "3R9Z5",
+      "name": "Knautia subcanescens",
+      "kingdom": "Plantae",
+      "class": "Magnoliopsida",
+      "score": 0.0014,
+      "nearest_km": 41,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 1996,
+      "approach_km_per_year": 37.3,
+      "cells_recent": [
+        3,
+        7,
+        21
+      ],
+      "cells_before": 11,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "QXZML",
+      "name": "Mycetina cruciata",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0014,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 1988,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        14,
+        32
+      ],
+      "cells_before": 43,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6L7WN",
+      "name": "Gymnosporangium clavariiforme",
+      "kingdom": "Fungi",
+      "class": "Pucciniomycetes",
+      "score": 0.0014,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1954,
+      "approach_km_per_year": 9.8,
+      "cells_recent": [
+        3,
+        6,
+        34
+      ],
+      "cells_before": 26,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6L7VT",
+      "name": "Gymnosoma rotundatum",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0014,
+      "nearest_km": 45,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1991,
+      "approach_km_per_year": -0.6,
+      "cells_recent": [
+        2,
+        14,
+        30
+      ],
+      "cells_before": 41,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6MLXJ",
+      "name": "Hygrocybe coccinea",
+      "kingdom": "Fungi",
+      "class": "Agaricomycetes",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1958,
+      "approach_km_per_year": 1.4,
+      "cells_recent": [
+        3,
+        6,
+        29
+      ],
+      "cells_before": 23,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6SBZK",
+      "name": "Notiophilus substriatus",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2024,
+      "first_year_nearby": 1951,
+      "approach_km_per_year": 0.7,
+      "cells_recent": [
+        3,
+        8,
+        23
+      ],
+      "cells_before": 36,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6SCXZ",
+      "name": "Numida meleagris",
+      "kingdom": "Animalia",
+      "class": "Aves",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1995,
+      "approach_km_per_year": 9.8,
+      "cells_recent": [
+        2,
+        12,
+        33
+      ],
+      "cells_before": 43,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "8PCF6",
+      "name": "Impatientinum asiaticum",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 2008,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        12,
+        18
+      ],
+      "cells_before": 18,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "6RY4V",
+      "name": "Nicotiana sylvestris",
+      "kingdom": "Plantae",
+      "class": "Magnoliopsida",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1956,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        13,
+        32
+      ],
+      "cells_before": 33,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "5WJ3M",
+      "name": "Bembix rostrata",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0013,
+      "nearest_km": 41,
+      "last_year_nearest": 2025,
+      "first_year_nearby": 1950,
+      "approach_km_per_year": 0.0,
+      "cells_recent": [
+        2,
+        13,
+        38
+      ],
+      "cells_before": 57,
+      "new": false,
+      "in_config": false
+    },
+    {
+      "specieskey": "4RZ56",
+      "name": "Rhagoletis completa",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "score": 0.0012,
+      "nearest_km": 41,
+      "last_year_nearest": 2026,
+      "first_year_nearby": 2010,
+      "approach_km_per_year": 10.9,
+      "cells_recent": [
+        1,
+        23,
+        48
+      ],
+      "cells_before": 61,
+      "new": false,
+      "in_config": false
+    }
+  ]
+}
