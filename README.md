@@ -38,10 +38,27 @@ python3 -m http.server 8000
 # → http://localhost:8000/web/
 ```
 
-Pick a taxon, then press play (or Space) or drag the timeline. *Display* sets colouring,
-fronts and points of interest. *Advanced* sets what counts as presence in a cell (minimum
-records, days or months) and when a cell counts as lost. Shift-click the map to see the first
-record within 250 km of that point.
+### Using the viewer
+
+- **Left panel:** pick a species. Its picture is shown, with **W** next to the selector for its
+  Wikipedia article. The *Early warning* list below it is clickable once the warned species are
+  in the viewer data.
+- **Bottom bar:** play/pause, the timeline with records per month (and per year, lighter, behind),
+  the current month, and the playback speed (0.25–8 years per second). Click the histogram or
+  drag the slider to jump.
+- **Right panel**, one section per topic. A closed section's heading shows its current settings.
+  - *Cells:* show or hide, colour by (age, first appearance, records, fixed), palette, legend,
+    fade-out (from cumulative to current year only), flash for newly appearing cells.
+  - *Fronts:* advancing (red) and retreating (blue) range edges, the occupied area as a fill,
+    and how many years without records before a cell counts as lost.
+  - *Points of interest:* major container ports and airports, optionally only once the species
+    has reached them.
+  - *Map:* backdrop opacity, globe or flat.
+  - *Data:* what counts as presence in a cell and year (minimum records, days, months), and
+    whether records without a month are spread over their year.
+- **Keys** (whatever has focus): Space plays or pauses, ←/→ steps a month, Shift+←/→ a year.
+- **Shift-click** the map to find the first record within 250 km of that point. The timeline jumps
+  to a year before it.
 
 ### Early warning
 
