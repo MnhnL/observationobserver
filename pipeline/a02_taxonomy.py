@@ -4,7 +4,7 @@ category, the section of the species selector (config `categories`: nearest list
 `group_names` in config.yaml (ancestor scientific name -> English name) overrides the automatic
 choice: the first English name of the nearest family-or-higher taxon.
 
-Output: data/taxonomy.parquet, joined into taxa.parquet by step 2. API answers are cached in
+Output: data/taxonomy.parquet, joined into taxa.parquet by a03. API answers are cached in
 data/taxonomy_cache.json, so reruns only query new taxa.
 """
 
@@ -16,7 +16,8 @@ import urllib.request
 from pathlib import Path
 
 import duckdb
-import yaml
+
+from obs import load_config
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -44,7 +45,7 @@ def fetch(url: str, **params) -> bytes:
 
 
 def main() -> None:
-    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    cfg = load_config()
     curated = cfg.get("group_names") or {}
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
 

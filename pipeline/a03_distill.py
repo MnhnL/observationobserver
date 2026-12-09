@@ -1,4 +1,4 @@
-"""Step 2: distill the extracted records (data/obs/<run>/, see obs.py) into data/cell_month.parquet and data/taxa.parquet.
+"""a03: distill the extracted records (data/obs/<run>/, see obs.py) into data/cell_month.parquet and data/taxa.parquet.
 
 Quality filters (config.yaml `filters`) are applied here, at query time. cell_month holds
 facts only: per taxon, H3 cell and month, how many records / days / recorders / datasets.
@@ -12,9 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
-import yaml
 
-from obs import sources
+from obs import load_config, quality_filter, sources
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -23,15 +22,10 @@ ANNOTATION_COLS = {"group_name": "VARCHAR", "group_vernacular": "VARCHAR",
                    "category": "VARCHAR", "category_order": "INTEGER"}
 
 
-def sql_list(values: list[str]) -> str:
-    return "[" + ", ".join("'" + v.replace("'", "''") + "'" for v in values) + "]"
-
-
 def main() -> None:
-    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    cfg = load_config()
     f = cfg["filters"]
     res = int(cfg["h3_res"])
-    max_year = int(cfg["snapshot"][:4])
 
     con = duckdb.connect()
     con.sql("INSTALL h3 FROM community; LOAD h3")
@@ -41,26 +35,14 @@ def main() -> None:
     missing = {str(t["key"]) for t in cfg["taxa"]} - {k for keys in src.values() for k in keys}
     if not src:
         sys.exit(f"no completed extract run for snapshot {cfg['snapshot']} with min_year <= {cfg['min_year']}: "
-                 "run pipeline/01_extract.py first")
+                 "run pipeline/a01_extract.py first")
     if missing:
         print(f"warning: not extracted yet, skipped: {sorted(missing)}")
     con.sql("CREATE TEMP VIEW raw AS " + " UNION ALL ".join(
         f"SELECT * FROM read_parquet('{d}/part-*.parquet') WHERE specieskey IN ({', '.join(repr(k) for k in keys)})"
         for d, keys in src.items()))
 
-    con.sql(f"""
-        CREATE TEMP VIEW clean AS
-        SELECT *
-        FROM raw
-        WHERE occurrencestatus IN (SELECT unnest({sql_list(f['occurrence_status'])}))
-          AND basisofrecord NOT IN (SELECT unnest({sql_list(f['exclude_basis_of_record'])}))
-          AND NOT list_has_any(coalesce(issue, []), {sql_list(f['exclude_issues'])})
-          AND decimallatitude IS NOT NULL AND decimallongitude IS NOT NULL
-          AND NOT (decimallatitude = 0 AND decimallongitude = 0)
-          AND (coordinateuncertaintyinmeters IS NULL
-               OR coordinateuncertaintyinmeters <= {float(f['max_coordinate_uncertainty_m'])})
-          AND year BETWEEN {int(cfg['min_year'])} AND {max_year}
-    """)
+    con.sql(f"CREATE TEMP VIEW clean AS SELECT * FROM raw WHERE {quality_filter(cfg)}")
     # Month 0 = unknown: records with only a year, an invalid month, or (jan1_is_unknown) dated
     # 1 January, a common placeholder. The viewer spreads such dates over the year if asked.
     jan1 = "OR (month = 1 AND day = 1)" if f.get("jan1_is_unknown", False) else ""
@@ -106,10 +88,10 @@ def main() -> None:
     con.execute("CREATE TEMP TABLE taxa (specieskey VARCHAR, name VARCHAR, vernacular VARCHAR)")
     con.executemany("INSERT INTO taxa VALUES (?, ?, ?)",
                     [[str(t["key"]), t["name"], t.get("vernacular")] for t in cfg["taxa"] if str(t["key"]) in extracted])
-    # Group names and categories from pipeline/taxonomy.py, if it has been run.
+    # Group names and categories from pipeline/a02_taxonomy.py, if it has been run.
     tx = DATA / "taxonomy.parquet"
     if not tx.exists():
-        print("note: data/taxonomy.parquet missing, run pipeline/taxonomy.py for group names and categories")
+        print("note: data/taxonomy.parquet missing, run pipeline/a02_taxonomy.py for group names and categories")
     annotations = (f"read_parquet('{tx}')" if tx.exists() else
                    "(SELECT NULL::VARCHAR AS specieskey, " + ", ".join(
                        f"NULL::{t} AS {c}" for c, t in ANNOTATION_COLS.items()) + " WHERE false)")

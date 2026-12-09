@@ -6,8 +6,10 @@ s3_region: eu-central-1
 # DuckDB resources for the extract (the default memory limit got it OOM-killed)
 memory_limit: 4GB
 threads: 8
+# DuckDB spill space on disk (early warning); a run fails rather than fill the disk
+max_temp_size: 20GB
 
-# Cutoff: only records with year >= this are extracted (step 2 can apply a later one).
+# Cutoff: only records with year >= this are extracted (a03 can apply a later one).
 min_year: 1950
 
 # Target taxa: CoL XR accepted species keys (GBIF `specieskey`).
@@ -394,8 +396,365 @@ taxa:
     name: Sargassum muticum
     vernacular: "Japanese wireweed"
     status: invading
+  # EU list of invasive alien species of Union concern (Regulation 1143/2014, 2025 update; GBIF
+  # checklist 79d65658-526c-4c78-9d24-1870d67f8439), the species not listed above
+  - key: "6RRD2"
+    name: Morone americana
+    vernacular: "White perch"
+    status: invading
+  - key: "PW5W"
+    name: Callosciurus finlaysonii
+    vernacular: "Finlayson's squirrel"
+    status: invading
+  - key: "6QDBQ"
+    name: Limnoperna fortunei
+    vernacular: "Golden mussel"
+    status: invading
+  - key: "YNJJ"
+    name: Corvus splendens
+    vernacular: "House crow"
+    status: invading
+  - key: "4QMM8"
+    name: Pycnonotus cafer
+    vernacular: "Red-vented bulbul"
+    status: invading
+  - key: "6Z4TF"
+    name: Solenopsis invicta
+    vernacular: "Red imported fire ant"
+    status: invading
+  - key: "6K97T"
+    name: Gambusia affinis
+    vernacular: "Western mosquitofish"
+    status: invading
+  - key: "44KXR"
+    name: Muntiacus reevesi
+    vernacular: "Reeves's muntjac"
+    status: invading
+  - key: "3TG2F"
+    name: Lepomis gibbosus
+    vernacular: "Pumpkinseed"
+    status: invading
+  - key: "GZPC"
+    name: Arthurdendyus triangulatus
+    vernacular: "New Zealand flatworm"
+    status: invading
+  - key: "4Y6H3"
+    name: Solenopsis richteri
+    vernacular: "Black imported fire ant"
+    status: invading
+  - key: "4VNDM"
+    name: Sciurus niger
+    vernacular: "Fox squirrel"
+    status: invading
+  - key: "783MS"
+    name: Plotosus lineatus
+    vernacular: "Striped eel catfish"
+    status: invading
+  - key: "TM2L"
+    name: Channa argus
+    vernacular: "Northern snakehead"
+    status: invading
+  - key: "4Y6DX"
+    name: Solenopsis geminata
+    vernacular: "Tropical fire ant"
+    status: invading
+  - key: "45STB"
+    name: Nasua nasua
+    vernacular: "South American coati"
+    status: invading
+  - key: "7TVTY"
+    name: Faxonius virilis
+    vernacular: "Virile crayfish"
+    status: invading
+  - key: "PW5V"
+    name: Callosciurus erythraeus
+    vernacular: "Pallas's squirrel"
+    status: invading
+  - key: "7TVTB"
+    name: Faxonius rusticus
+    vernacular: "Rusty crayfish"
+    status: invading
+  - key: "49JSC"
+    name: Ondatra zibethicus
+    vernacular: "Muskrat"
+    status: invading
+  - key: "7TVRJ"
+    name: Faxonius limosus
+    vernacular: "Spiny-cheek crayfish"
+    status: invading
+  - key: "5BV4H"
+    name: Wasmannia auropunctata
+    vernacular: "Little fire ant"
+    status: invading
+  - key: "3F7VR"
+    name: Gambusia holbrooki
+    vernacular: "Eastern mosquitofish"
+    status: invading
+  - key: "K49Z"
+    name: Axis axis
+    vernacular: "Chital"
+    status: invading
+  - key: "CGHSZ"
+    name: Urva javanica
+    vernacular: "Small Indian mongoose"
+    status: invading
+  - key: "54MTB"
+    name: Tamias sibiricus
+    vernacular: "Siberian chipmunk"
+    status: invading
+  - key: "3S4VP"
+    name: Lampropeltis getula
+    vernacular: "Common kingsnake"
+    status: invading
+  - key: "6V3SC"
+    name: Perccottus glenii
+    vernacular: "Chinese sleeper"
+    status: invading
+  - key: "6K3GC"
+    name: Fundulus heteroclitus
+    vernacular: "Mummichog"
+    status: invading
+  - key: "7WLYV"
+    name: Procambarus virginalis
+    vernacular: "Marbled crayfish"
+    status: invading
+  - key: "9KHT"
+    name: Acridotheres tristis
+    vernacular: "Common myna"
+    status: invading
+  - key: "CQKD"
+    name: Ameiurus melas
+    vernacular: "Black bullhead"
+    status: invading
+  - key: "SKQNZ"
+    name: Rugulopteryx okamurae
+    status: invading
+  - key: "79GLB"
+    name: Salvinia molesta
+    vernacular: "Giant salvinia"
+    status: invading
+  - key: "4F9VX"
+    name: Persicaria perfoliata
+    vernacular: "Mile-a-minute weed"
+    status: invading
+  - key: "6MJYZ"
+    name: Hydrocotyle ranunculoides
+    vernacular: "Floating pennywort"
+    status: invading
+  - key: "4J9VH"
+    name: Pistia stratiotes
+    vernacular: "Water lettuce"
+    status: invading
+  - key: "43794"
+    name: Microstegium vimineum
+    vernacular: "Japanese stiltgrass"
+    status: invading
+  - key: "C9JF"
+    name: Alternanthera philoxeroides
+    vernacular: "Alligator weed"
+    status: invading
+  - key: "H6QS"
+    name: Asclepias syriaca
+    vernacular: "Common milkweed"
+    status: invading
+  - key: "3RBY6"
+    name: Koenigia polystachya
+    vernacular: "Himalayan knotweed"
+    status: invading
+  - key: "K79D"
+    name: Baccharis halimifolia
+    vernacular: "Eastern baccharis"
+    status: invading
+  - key: "3RVTM"
+    name: Lagarosiphon major
+    vernacular: "Curly waterweed"
+    status: invading
+  - key: "764TB"
+    name: Parthenium hysterophorus
+    vernacular: "Parthenium weed"
+    status: invading
+  - key: "S2YQ"
+    name: Celastrus orbiculatus
+    vernacular: "Oriental bittersweet"
+    status: invading
+  - key: "YHTW"
+    name: Cortaderia jubata
+    vernacular: "Purple pampas grass"
+    status: invading
+  - key: "R5RW"
+    name: Cardiospermum grandiflorum
+    vernacular: "Balloon vine"
+    status: invading
+  - key: "4QFVV"
+    name: Pueraria montana
+    vernacular: "Kudzu"
+    status: invading
+  - key: "7CP2C"
+    name: Triadica sebifera
+    vernacular: "Chinese tallow"
+    status: invading
+  - key: "6MFNV"
+    name: Humulus scandens
+    vernacular: "Japanese hop"
+    status: invading
+  - key: "458ZB"
+    name: Myriophyllum heterophyllum
+    vernacular: "Broadleaf watermilfoil"
+    status: invading
+  - key: "3KXGJ"
+    name: Heracleum sosnowskyi
+    vernacular: "Sosnowsky's hogweed"
+    status: invading
+  - key: "723GG"
+    name: Lespedeza cuneata
+    vernacular: "Chinese bushclover"
+    status: invading
+  - key: "3WQ7S"
+    name: Lygodium japonicum
+    vernacular: "Japanese climbing fern"
+    status: invading
+  - key: "DHZ3"
+    name: Anatherum virginicum
+    vernacular: "Broomsedge bluestem"
+    status: invading
+  - key: "3WTZ6"
+    name: Lysichiton americanus
+    vernacular: "American skunk cabbage"
+    status: invading
+  - key: "465Q3"
+    name: Neltuma juliflora
+    vernacular: "Mesquite"
+    status: invading
+  - key: "P482"
+    name: Cabomba caroliniana
+    vernacular: "Carolina fanwort"
+    status: invading
+  - key: "64BRL"
+    name: Acacia saligna
+    vernacular: "Golden wreath wattle"
+    status: invading
+  - key: "3WDCZ"
+    name: Ludwigia peploides
+    vernacular: "Floating primrose-willow"
+    status: invading
+  - key: "S5KP"
+    name: Cenchrus setaceus
+    vernacular: "Fountain grass"
+    status: invading
+  - key: "3KXFD"
+    name: Heracleum persicum
+    vernacular: "Persian hogweed"
+    status: invading
+  - key: "6KY8Y"
+    name: Hakea sericea
+    vernacular: "Silky hakea"
+    status: invading
+  - key: "38V2Q"
+    name: Ehrharta calycina
+    vernacular: "Perennial veldtgrass"
+    status: invading
+  - key: "458YG"
+    name: Myriophyllum aquaticum
+    vernacular: "Parrot's feather"
+    status: invading
+  - key: "3HMCZ"
+    name: Gunnera tinctoria
+    vernacular: "Chilean rhubarb"
+    status: invading
+  - key: "3HR9B"
+    name: Gymnocoronis spilanthoides
+    vernacular: "Senegal tea plant"
+    status: invading
+  - key: "3Y6ZH"
+    name: Marisa cornuarietis
+    vernacular: "Giant ramshorn snail"
+    status: invading
+  - key: "VBZ7Z"
+    name: Margarya chinensis
+    vernacular: "Chinese mystery snail"
+    status: invading
+  - key: "CLBDW"
+    name: Brachyponera chinensis
+    vernacular: "Asian needle ant"
+    status: invading
+  - key: "9KHM"
+    name: Acridotheres cristatellus
+    vernacular: "Crested myna"
+    status: invading
+  - key: "T56N"
+    name: Cervus nippon
+    vernacular: "Sika deer"
+    status: invading
+  - key: "7TVR8"
+    name: Faxonius immunis
+    vernacular: "Calico crayfish"
+    status: invading
+  - key: "7S739"
+    name: Cherax destructor
+    vernacular: "Common yabby"
+    status: invading
+  - key: "5B9WT"
+    name: Vespa mandarinia
+    vernacular: "Northern giant hornet"
+    status: invading
+  - key: "RQPV"
+    name: Castor canadensis
+    vernacular: "North American beaver"
+    status: invading
+  - key: "44JYJ"
+    name: Mulinia lateralis
+    vernacular: "Dwarf surfclam"
+    status: invading
+  - key: "78248"
+    name: Platydemus manokwari
+    vernacular: "New Guinea flatworm"
+    status: invading
+  - key: "43NKK"
+    name: Misgurnus mohoity
+    vernacular: "Amur weatherfish"
+    status: invading
+  - key: "43NK4"
+    name: Misgurnus anguillicaudatus
+    vernacular: "Oriental weatherfish"
+    status: invading
+  - key: "HRG7"
+    name: Asterias amurensis
+    vernacular: "Northern Pacific seastar"
+    status: invading
+  - key: "LVHK"
+    name: Bipalium kewense
+    vernacular: "Hammerhead flatworm"
+    status: invading
+  - key: "4QMMP"
+    name: Pycnonotus jocosus
+    vernacular: "Red-whiskered bulbul"
+    status: invading
+  - key: "6BBL4"
+    name: Crassula helmsii
+    vernacular: "New Zealand pigmyweed"
+    status: invading
+  - key: "VJSTZ"
+    name: Broussonetia papyrifera
+    vernacular: "Paper mulberry"
+    status: invading
+  - key: "34FHY"
+    name: Delairea odorata
+    vernacular: "Cape ivy"
+    status: invading
+  - key: "6WRZD"
+    name: Reynoutria sachalinensis
+    vernacular: "Giant knotweed"
+    status: invading
+  - key: "8PMQ"
+    name: Acacia mearnsii
+    vernacular: "Black wattle"
+    status: invading
+  - key: "5D8HR"
+    name: Zostera japonica
+    vernacular: "Dwarf eelgrass"
+    status: invading
 
-# Step 2 (distill)
+# a03 (distill)
 h3_res: 4
 filters:
   occurrence_status: [DETECTED, PRESENT]  # new GBIF vocab uses DETECTED
@@ -479,6 +838,7 @@ group_names:
 # Sections of the species selector, in this order. A species belongs to the section listing its
 # nearest ancestor (any rank, Catalogue of Life); a `category:` field on a taxon overrides this.
 categories:
+  Early warning: []  # species warned about by pipeline/b03_warn.py (data/ews/warnings.json)
   Mammals: [Mammalia]
   Birds: [Aves]
   Reptiles & amphibians: [Reptilia, Amphibia]
@@ -491,3 +851,30 @@ categories:
   Plants: [Tracheophyta]
   Fungi: [Fungi]
   Algae: [Phaeophyceae, Ulvophyceae]
+
+# Early warning (pipeline/b0*.py): every species recorded near the region is scored on how its
+# recent records approach the region; the rule is learnt from the taxa above with status invading
+# or expanding, against a sample of all other species. The top_n species are reported.
+ews:
+  # region of interest: a country (ISO 3166-1 alpha-2) from Natural Earth's 1:50m admin-0 polygons
+  region: LU
+  # all species recorded within this distance of the region are ingested (counts per H3 cell and
+  # year); at least training_radius_km + the outer ring + the size of the region
+  ingest_radius_km: 1500
+  # training: cells within this distance of the region (with >= 1000 records) serve as centres of
+  # stand-in regions; a random sample of training_regions of them is used, to bound memory
+  training_radius_km: 1100
+  training_regions: 300
+  # features: occupied cells in these distance rings around the region (outer edge in km)
+  rings_km: [50, 150, 300]
+  # windows of years: "recent" = the last `window` years up to t, "before" = the window before that
+  window: 3
+  # label: the species is first recorded in the region within this many years
+  horizon_years: 3
+  # negatives: random sample of the other species near the region (mostly natives)
+  background_species: 2000
+  # features the model uses (pipeline/ews.py FEATURES: ring1 ring2 ring3 growth dist approach
+  # novelty effort effort_region); leave out for all
+  # features: [ring1, ring2, ring3, novelty]
+  # the warnings: the top this many species by score, every snapshot
+  top_n: 20

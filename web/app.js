@@ -26,7 +26,7 @@ const BASEMAP = {
     { id: 'borders', type: 'line', source: 'borders', paint: { 'line-color': '#7d848a', 'line-width': 0.6, 'line-opacity': BORDER_DIM } },
   ],
 };
-const { MapboxOverlay, PolygonLayer, SolidPolygonLayer, ScatterplotLayer, TextLayer, LineLayer } = deck;
+const { MapboxOverlay, PolygonLayer, SolidPolygonLayer, ScatterplotLayer, TextLayer, LineLayer, PathLayer } = deck;
 
 // ---------- overlays: named point layers from web/layers/*.csv ----------
 // Sources: Wikipedia "List of busiest container ports" (2025 TEU) and "List of busiest airports
@@ -128,8 +128,54 @@ function flashOutline(hex) {
   return ring;
 }
 
+// ---------- early warning (pipeline/b0*.py): region outline and warned species ----------
+const ews = { paths: [], report: null };
+const EWS_LIFT_M = 16000; // above everything else
+
+async function loadEws() {
+  const get = (f) => fetch(`${DATA}ews/${f}`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [region, report] = await Promise.all([get('region.geojson'), get('warnings.json')]);
+  // outer rings of the region's polygons
+  for (const f of region?.features ?? []) {
+    const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+    ews.paths.push(...polys.map((p) => p[0].map(([x, y]) => [x, y, EWS_LIFT_M])));
+  }
+  ews.report = report;
+  if (!report) return;
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const m = report.model_metrics;
+  $('ewsInfo').textContent = `Top ${report.warnings.length} of ${report.species_scored.toLocaleString()} species near ${report.region} · snapshot ${report.snapshot}`;
+  $('ewsInfo').title = `Species with records near the region but none in it, ranked by how their recent records `
+    + `resemble the approach of known invasive species. Tested on held-out invasive species, a top ${m.top_n} list `
+    + `warned ${Math.round(m.arrivals_warned * 100)}% of their arrivals, a median of ${m.median_lead_years} years ahead; `
+    + `most listed species are natives not yet recorded in the region.`;
+  const item = (w) => {
+    const shown = state.taxa.has(w.specieskey);
+    return `<li data-key="${esc(w.specieskey)}" class="${shown ? 'shown' : ''}"
+      title="${shown ? 'Show on the map' : 'Not in the viewer data yet: rerun pipeline a01-a03'}">
+      <b>${esc(w.name)}</b>${w.new ? ' <span class="new">new</span>' : ''}<br>
+      <small>${esc(w.class ?? w.kingdom)} · ${w.nearest_km} km away (${w.last_year_nearest}) · nearby since ${w.first_year_nearby}
+      ${w.approach_km_per_year >= 1 ? ` · approaching ${w.approach_km_per_year} km/yr` : ''}</small></li>`;
+  };
+  $('ewsList').innerHTML = report.warnings.map(item).join('');
+  $('ewsList').onclick = (e) => {
+    const key = e.target.closest('li')?.dataset.key;
+    if (!state.taxa.has(key)) return;
+    $('taxon').value = key;
+    loadTaxon({ reset: true });
+  };
+  $('ews').hidden = false;
+}
+
+function regionLayer() {
+  return ews.paths.length && new PathLayer({
+    id: 'region', data: ews.paths, getPath: (p) => p,
+    getColor: [200, 30, 30], widthUnits: 'pixels', getWidth: 2,
+  });
+}
+
 const $ = (id) => document.getElementById(id);
-const status = (msg) => { $('status').textContent = msg; };
+const status = (msg) => { Object.assign($('status'), { textContent: msg, title: msg }); };
 
 // Sequential palettes (5 stops, low → high). Selected in Advanced → Palette.
 const PALETTES = {
@@ -176,7 +222,9 @@ const PRESENCE_SQL = `
   SELECT format('{:x}', h3) AS hex, year::INTEGER AS year, sum(n_records)::INTEGER AS n,
          -- first / last known month with records (month 0 = unknown; NULL if only unknown months)
          min(month) FILTER (WHERE month > 0)::INTEGER AS m0,
-         max(month) FILTER (WHERE month > 0)::INTEGER AS m1
+         max(month) FILTER (WHERE month > 0)::INTEGER AS m1,
+         -- records per month (month 0 = unknown), for the histogram
+         list(month::INTEGER ORDER BY month) AS ms, list(n_records ORDER BY month) AS ns
   FROM 'cell_month.parquet'
   WHERE specieskey = ?
   GROUP BY h3, year
@@ -186,9 +234,10 @@ const PRESENCE_SQL = `
 // ---------- app ----------
 // Time is continuous (fractional year t). Presence is decided per year by the criteria; within
 // a year a cell appears at the first month with records (event time = year + (m0 - 1) / 12).
+// Slider, histogram and arrow keys work in months: month index = year * 12 + (month - 1).
 const state = {
   t: 0,                 // current time, fractional year
-  year: 0,              // floor(t), drives slider and histogram
+  month: 0,             // month index of t, drives slider and histogram
   minYear: 0, maxYear: 0,
   taxa: new Map(),      // specieskey → taxa.parquet row (names, group)
   raf: null,            // playback animation frame
@@ -202,8 +251,30 @@ const state = {
 };
 let conn, presenceStmt, overlay, setProjection;
 
-// playback speed, years per second (radio buttons 0.5 / 1 / 2)
-const speed = () => +document.querySelector('input[name=speed]:checked').value;
+// Right panel: what each closed section's heading says, and options shown only while the
+// setting they refine is on.
+function syncSettings() {
+  const sum = (id, text) => { $(id).querySelector('.sum').textContent = text; };
+  const selText = (id) => $(id).selectedOptions[0]?.textContent ?? '';
+  sum('secCells', $('showCells').checked ? `by ${selText('colorBy')}, ${selText('palette').split(' ')[0]}` : 'hidden');
+  const fronts = $('fronts').checked;
+  $('frontOpts').hidden = !fronts;
+  sum('secFronts', fronts ? `on, lost after ${$('lossYears').value} yrs${$('frontFill').checked ? ', filled' : ''}` : 'off');
+  const pois = [...document.querySelectorAll('.overlay:checked')].map((c) => c.value);
+  $('poiOpts').hidden = !pois.length;
+  sum('secPoi', pois.length ? pois.join(', ') + ($('poiReached').checked ? ', once reached' : '') : 'none');
+  sum('secMap', `${document.querySelector('input[name=proj]:checked').nextElementSibling.textContent}, backdrop ${$('backdrop').value}%`);
+  const [r, d, m] = ['minRecords', 'minDays', 'minMonths'].map((id) => +$(id).value);
+  const rule = [r > 1 && `≥${r} records`, d > 1 && `≥${d} days`, m > 1 && `≥${m} months`].filter(Boolean);
+  sum('secData', (rule.length ? rule.join(', ') : 'any record') + ($('spreadDates').checked ? '' : ', no spreading'));
+}
+
+// playback speed, years per second: the slider is log2 of it (0.25 .. 8)
+const speed = () => 2 ** +$('speed').value;
+function syncSpeed() {
+  const s = speed();
+  $('speedLabel').textContent = `${+s.toFixed(s < 1 ? 2 : 1)} yr/s`;
+}
 const MIN_ALPHA = 0.04; // cells fainter than this are hidden
 const FADE_IN = 0.25;   // years for a (re)appearing cell to fade in
 const FLASH_Y = 0.5;    // years a newly appearing cell flashes
@@ -272,6 +343,10 @@ function legendHtml(by) {
 }
 
 // Fixed-width time label, MM/YYYY.
+const monthOf = (t) => Math.floor(t * 12 + 1e-6);
+const minMonth = () => state.minYear * 12;
+const maxMonth = () => state.maxYear * 12 + 11;
+const monthLabel = (m) => `${String((m % 12) + 1).padStart(2, '0')}/${Math.floor(m / 12)}`;
 const timeLabel = (t) => `${String(Math.min(12, Math.floor((t % 1) * 12) + 1)).padStart(2, '0')}/${Math.floor(t)}`;
 
 // ---------- Shift+click: jump to the first record near a place ----------
@@ -300,7 +375,7 @@ function probe(lng, lat) {
     drawLayers();
   } else {
     status(`First record within ${PROBE_KM} km: ${timeLabel(best.t)} (${Math.round(best.d)} km away)`);
-    setTime(Math.max(Math.floor(best.t) - 1, state.minYear));
+    setTime(Math.max(monthOf(best.t) - 12, minMonth())); // a year before the first record
   }
   // keep redrawing while the circle is shown (playback already redraws every frame)
   const fade = () => { drawLayers(); if (performance.now() < state.probe.until) requestAnimationFrame(fade); };
@@ -525,9 +600,9 @@ function appearTime(hex, d) {
 async function loadTaxon({ reset = false } = {}) {
   if (reset) {
     stopPlay();
-    state.year = state.minYear;
+    state.month = minMonth();
   }
-  showPhoto(state.taxa.get($('taxon').value));
+  showWiki(state.taxa.get($('taxon').value));
   const args = [$('taxon').value, +$('minRecords').value, +$('minDays').value, +$('minMonths').value];
   status('Querying…');
   const t0 = performance.now();
@@ -552,14 +627,15 @@ async function loadTaxon({ reset = false } = {}) {
   syncFront();
   computeHist();
   status(`${state.presence.length.toLocaleString()} cell-years, ${state.cells.length.toLocaleString()} cells · ${Math.round(performance.now() - t0)} ms`);
-  if (state.year === state.minYear) setTime(firstYear()); else render();
+  if (state.month === minMonth()) setTime(firstMonth()); else render();
 }
 
-// ---------- species picture ----------
+// ---------- species picture and Wikipedia link ----------
 // Looked up live from Wikidata (item by Catalogue of Life ID P10585, else by scientific name
-// P225; its image P18) and Wikimedia Commons (thumbnail + credit). Offline or without a
-// picture the figure just stays hidden. Successful lookups are cached for the session.
-const photos = new Map(); // specieskey → Promise<{thumb, source, credit, license} | null>
+// P225; its image P18 and English Wikipedia article) and Wikimedia Commons (thumbnail + credit).
+// Without a picture (or offline) the frame says so; the link then searches Wikipedia for the name.
+// Successful lookups are cached for the session.
+const wikiInfo = new Map(); // specieskey → Promise<{photo: {thumb, source, credit, license} | null, wiki} | null>
 
 async function wikiApi(base, params) {
   const url = new URL(base);
@@ -569,7 +645,9 @@ async function wikiApi(base, params) {
   return res.json();
 }
 
-async function lookupPhoto(t) {
+const wikiSearch = (name) => `https://en.wikipedia.org/w/index.php?go=Go&search=${encodeURIComponent(name)}`;
+
+async function lookupWiki(t) {
   let qid;
   for (const stmt of [`P10585=${t.specieskey}`, `"P225=${t.name}"`]) {
     const r = await wikiApi('https://www.wikidata.org/w/api.php',
@@ -577,47 +655,58 @@ async function lookupPhoto(t) {
     qid = r.query.search[0]?.title;
     if (qid) break;
   }
-  if (!qid) return null;
-  const e = await wikiApi('https://www.wikidata.org/w/api.php', { action: 'wbgetentities', ids: qid, props: 'claims' });
-  const file = e.entities[qid]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
-  if (!file) return null;
+  if (!qid) return { photo: null, wiki: null };
+  const e = await wikiApi('https://www.wikidata.org/w/api.php',
+    { action: 'wbgetentities', ids: qid, props: 'claims|sitelinks', sitefilter: 'enwiki' });
+  const entity = e.entities[qid];
+  const title = entity?.sitelinks?.enwiki?.title;
+  const wiki = title ? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}` : null;
+  const file = entity?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+  if (!file) return { photo: null, wiki };
   const c = await wikiApi('https://commons.wikimedia.org/w/api.php',
     { action: 'query', titles: `File:${file}`, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 320 });
   const ii = Object.values(c.query.pages)[0]?.imageinfo?.[0];
-  if (!ii) return null;
+  if (!ii) return { photo: null, wiki };
   // Commons metadata is HTML: keep the text only
   const text = (h) => new DOMParser().parseFromString(h ?? '', 'text/html').body.textContent.trim();
   return {
-    thumb: ii.thumburl, source: ii.descriptionurl,
-    credit: text(ii.extmetadata.Artist?.value) || 'unknown', license: text(ii.extmetadata.LicenseShortName?.value),
+    wiki,
+    photo: {
+      thumb: ii.thumburl, source: ii.descriptionurl,
+      credit: text(ii.extmetadata.Artist?.value) || 'unknown', license: text(ii.extmetadata.LicenseShortName?.value),
+    },
   };
 }
 
-async function showPhoto(t) {
-  const fig = $('photo');
-  fig.hidden = true;
+async function showWiki(t) {
+  const fig = $('photo'), img = fig.querySelector('img'), cap = fig.querySelector('figcaption');
   if (!t) return;
-  if (!photos.has(t.specieskey)) {
+  const key = t.specieskey;
+  const current = () => $('taxon').value === key;
+  fig.dataset.state = 'loading';
+  $('wiki').href = wikiSearch(t.name);
+  if (!wikiInfo.has(key)) {
     // a failed lookup (e.g. offline) is forgotten, so it is retried next time
-    photos.set(t.specieskey, lookupPhoto(t).catch(() => { photos.delete(t.specieskey); return null; }));
+    wikiInfo.set(key, lookupWiki(t).catch(() => { wikiInfo.delete(key); return null; }));
   }
-  const p = await photos.get(t.specieskey);
-  if (!p || $('taxon').value !== t.specieskey) return; // nothing found, or another species selected meanwhile
-  const img = fig.querySelector('img');
-  img.onload = () => { if ($('taxon').value === t.specieskey) fig.hidden = false; };
-  img.onerror = () => { fig.hidden = true; };
+  const r = await wikiInfo.get(key);
+  if (!current()) return; // another species selected meanwhile
+  if (r?.wiki) $('wiki').href = r.wiki;
+  const p = r?.photo;
+  if (!p) { fig.dataset.state = 'none'; return; }
+  img.onload = () => { if (current()) fig.dataset.state = 'ok'; };
+  img.onerror = () => { if (current()) fig.dataset.state = 'none'; };
   Object.assign(img, { src: p.thumb, alt: t.name });
   const a = Object.assign(document.createElement('a'), { href: p.source, target: '_blank', rel: 'noopener' });
   a.textContent = `${p.credit}${p.license ? ` · ${p.license}` : ''}`;
-  const cap = fig.querySelector('figcaption');
   cap.replaceChildren('Photo: ', a);
   cap.title = a.textContent;
 }
 
-// First year with any presence for the loaded species (minYear if none).
-function firstYear() {
-  const y = state.cells.reduce((m, c) => Math.min(m, c.first), Infinity);
-  return Number.isFinite(y) ? y : state.minYear;
+// First month with any presence for the loaded species (the data's first month if none).
+function firstMonth() {
+  const t = state.cells.reduce((m, c) => Math.min(m, c.times[0]), Infinity);
+  return Number.isFinite(t) ? monthOf(t) : minMonth();
 }
 
 function render() {
@@ -680,34 +769,49 @@ function drawLayers() {
       ...shownOverlays(),
       ...(frontLayer() ?? []),
       probeLayer(),
+      regionLayer(),
     ],
   });
 }
 
-// Jump to a year from slider or histogram: shows the end of that year (all its presences),
-// or its start when starting playback.
-function setTime(y, { start = false } = {}) {
-  state.t = start ? y : y + 1 - 1e-4;
-  syncYear();
+// Jump to a month (index) from slider, histogram or keys: shows the end of that month (all its
+// presences), or its start when starting playback.
+function setTime(m, { start = false } = {}) {
+  state.t = (start ? m : m + 1 - 1e-4) / 12;
+  syncMonth();
   render();
 }
-function syncYear() {
-  const y = Math.min(Math.floor(state.t), state.maxYear);
-  if (y === state.year && $('year').value == y) return;
-  state.year = y;
-  $('year').value = y;
+function syncMonth() {
+  const m = Math.min(monthOf(state.t), maxMonth());
+  if (m === state.month && $('year').value == m) return;
+  state.month = m;
+  $('year').value = m;
   drawHist();
 }
 
 // ---------- histogram above the slider ----------
-// Records per year in the cell-years that pass the presence criteria, log scale.
-// Bars are placed under the slider thumb positions (thumb inset ≈ half the thumb width).
+// Records per month in the cell-years that pass the presence criteria, log scale. Records without
+// a month are spread evenly over their year if "spread unknown dates" is on, else put in January
+// (where the map shows them). Bars are placed under the slider thumb positions (thumb inset ≈
+// half the thumb width). Behind them, light bars give the yearly totals (their own log scale).
 const THUMB_HALF = 8;
-let hist = [];
+let hist = new Float64Array(0);
+let histYears = new Float64Array(0);
 
 function computeHist() {
-  hist = new Array(state.maxYear - state.minYear + 1).fill(0);
-  for (const d of state.presence) hist[d.year - state.minYear] += d.n;
+  hist = new Float64Array(maxMonth() - minMonth() + 1);
+  const spread = $('spreadDates').checked;
+  for (const d of state.presence) {
+    const base = d.year * 12 - minMonth();
+    const ms = Array.from(d.ms), ns = Array.from(d.ns);
+    ms.forEach((m, i) => {
+      if (m > 0) hist[base + m - 1] += ns[i];
+      else if (spread) for (let k = 0; k < 12; k++) hist[base + k] += ns[i] / 12;
+      else hist[base] += ns[i];
+    });
+  }
+  histYears = new Float64Array(state.maxYear - state.minYear + 1);
+  hist.forEach((v, i) => { histYears[Math.floor(i / 12)] += v; });
   drawHist();
 }
 
@@ -721,22 +825,33 @@ function drawHist() {
   ctx.clearRect(0, 0, w, h);
   const n = hist.length;
   if (!n) return;
-  const max = Math.log1p(Math.max(...hist)) || 1;
+  const max = Math.log1p(hist.reduce((a, b) => Math.max(a, b), 0)) || 1;
   const step = (w - 2 * THUMB_HALF) / Math.max(n - 1, 1);
   const bw = Math.max(1, step - 1);
-  hist.forEach((v, i) => {
+  const cur = state.month - minMonth();
+  // yearly totals behind, each spanning its 12 months
+  const ymax = Math.log1p(histYears.reduce((a, b) => Math.max(a, b), 0)) || 1;
+  const curYear = Math.floor(cur / 12);
+  histYears.forEach((v, y) => {
     if (!v) return;
-    const y = state.minYear + i;
-    const bh = Math.max(1, (Math.log1p(v) / max) * h);
-    ctx.fillStyle = y === state.year ? '#e8590c' : y < state.year ? '#555' : '#bbb';
-    ctx.fillRect(THUMB_HALF + i * step - bw / 2, h - bh, bw, bh);
+    const bh = Math.max(1, (Math.log1p(v) / ymax) * h);
+    ctx.fillStyle = y === curYear ? 'rgba(232, 89, 12, 0.2)' : y < curYear ? 'rgba(0, 0, 0, 0.13)' : 'rgba(0, 0, 0, 0.07)';
+    ctx.fillRect(THUMB_HALF + (y * 12 - 0.5) * step, h - bh, Math.max(1, 12 * step - 1), bh);
   });
+  const bar = (i, colour, width) => {
+    const bh = Math.max(1, (Math.log1p(hist[i]) / max) * h);
+    ctx.fillStyle = colour;
+    ctx.fillRect(THUMB_HALF + i * step - width / 2, h - bh, width, bh);
+  };
+  hist.forEach((v, i) => { if (v && i !== cur) bar(i, i < cur ? '#555' : '#bbb', bw); });
+  // the current month on top, at least 2 px wide (months can be narrower than a pixel)
+  if (hist[cur]) bar(cur, '#e8590c', Math.max(2, bw));
 }
 
-function histYearAt(clientX) {
+function histMonthAt(clientX) {
   const r = $('hist').getBoundingClientRect();
   const t = (clientX - r.left - THUMB_HALF) / (r.width - 2 * THUMB_HALF);
-  return Math.round(state.minYear + Math.min(Math.max(t, 0), 1) * (state.maxYear - state.minYear));
+  return Math.round(minMonth() + Math.min(Math.max(t, 0), 1) * (maxMonth() - minMonth()));
 }
 
 // ---------- playback ----------
@@ -749,13 +864,13 @@ function stopPlay() {
 function togglePlay() {
   if (state.raf) return stopPlay();
   const end = state.maxYear + 1 - 1e-4;
-  if (state.t >= end || state.year === state.minYear) setTime(firstYear(), { start: true });
+  if (state.t >= end || state.month === minMonth()) setTime(firstMonth(), { start: true });
   $('play').textContent = '⏸';
   let last = performance.now();
   const tick = (now) => {
     state.t = Math.min(state.t + ((now - last) / 1000) * speed(), end);
     last = now;
-    syncYear();
+    syncMonth();
     render();
     if (state.t >= end) return stopPlay();
     state.raf = requestAnimationFrame(tick);
@@ -838,8 +953,8 @@ async function main() {
   state.taxa = new Map(taxa.map((t) => [t.specieskey, t]));
 
   const [range] = rows(await conn.query(`SELECT min(year)::INTEGER AS lo, max(year)::INTEGER AS hi FROM 'cell_month.parquet'`));
-  Object.assign(state, { minYear: range.lo, maxYear: range.hi, year: range.lo, t: range.lo });
-  Object.assign($('year'), { min: range.lo, max: range.hi, value: range.lo });
+  Object.assign(state, { minYear: range.lo, maxYear: range.hi, month: range.lo * 12, t: range.lo });
+  Object.assign($('year'), { min: minMonth(), max: maxMonth(), value: minMonth() });
 
   $('taxon').onchange = () => loadTaxon({ reset: true });
   for (const id of ['minRecords', 'minDays', 'minMonths']) $(id).onchange = () => loadTaxon();
@@ -855,28 +970,37 @@ async function main() {
   $('frontFill').onchange = () => drawLayers();
   for (const c of document.querySelectorAll('.overlay')) c.onchange = () => drawLayers();
   $('year').oninput = (e) => setTime(+e.target.value);
+  $('speed').oninput = syncSpeed;
+  syncSpeed();
+  // after the controls' own handlers (bubbling): section summaries and dependent options
+  for (const ev of ['input', 'change']) $('display').addEventListener(ev, syncSettings);
+  syncSettings();
   // blur after a click so Space doesn't also "press" the focused button (double toggle)
   $('play').onclick = (e) => { togglePlay(); e.currentTarget.blur(); };
-  // Keyboard: Space = play/pause, ←/→ = one year back/forward. Ignored while typing in a
-  // field, using a dropdown or another slider (they keep their own arrow keys).
+  // Keyboard: Space = play/pause, ←/→ = one month back/forward (with Shift: one year), whatever has the focus: caught
+  // in the capture phase and cancelled, so sliders, dropdowns, checkboxes and buttons don't also
+  // act on these keys. (An open dropdown list gets its keys before the page does.)
   document.addEventListener('keydown', (e) => {
-    const el = e.target;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && el.id !== 'year') return;
-    if (e.key === ' ') togglePlay();
+    if (e.key === ' ') { if (!e.repeat) togglePlay(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const y = state.year + (e.key === 'ArrowRight' ? 1 : -1);
-      setTime(Math.min(Math.max(y, state.minYear), state.maxYear));
+      const m = state.month + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 12 : 1);
+      setTime(Math.min(Math.max(m, minMonth()), maxMonth()));
     } else return;
     e.preventDefault();
-  });
-  $('hist').onclick = (e) => setTime(histYearAt(e.clientX));
+    e.stopPropagation();
+  }, true);
+  $('hist').onclick = (e) => setTime(histMonthAt(e.clientX));
   $('hist').onmousemove = (e) => {
-    const y = histYearAt(e.clientX);
-    $('hist').title = `${y}: ${(hist[y - state.minYear] ?? 0).toLocaleString()} records in cells meeting the criteria`;
+    const m = histMonthAt(e.clientX);
+    const n = Math.round(hist[m - minMonth()] ?? 0);
+    const ny = Math.round(histYears[Math.floor((m - minMonth()) / 12)] ?? 0);
+    $('hist').title = `${monthLabel(m)}: ${n.toLocaleString()} records · ${Math.floor(m / 12)}: ${ny.toLocaleString()}` +
+      ' (in cells meeting the criteria)';
   };
   window.addEventListener('resize', drawHist);
 
+  await loadEws();
   await loadTaxon();
 }
 

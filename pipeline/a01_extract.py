@@ -1,6 +1,6 @@
-"""Step 1: extract raw occurrence records of the target taxa from the GBIF S3 snapshot.
+"""a01: extract raw occurrence records of the target taxa from the GBIF S3 snapshot.
 
-No quality filtering here (that happens at query time in step 2); only the taxa and
+No quality filtering here (that happens at query time in a03); only the taxa and
 min_year cutoff are applied.
 
 Incremental: each run goes to its own folder data/obs/run-<min_year>-<hash>/ (see obs.py) and only
@@ -16,9 +16,8 @@ import time
 from pathlib import Path
 
 import duckdb
-import yaml
 
-from obs import OBS, missing_keys
+from obs import OBS, load_config, missing_keys
 
 ROOT = Path(__file__).resolve().parent.parent
 BATCH = 400  # snapshot files per output part
@@ -32,7 +31,7 @@ COLUMNS = """
 
 
 def main() -> None:
-    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    cfg = load_config()
     OBS.mkdir(parents=True, exist_ok=True)
     if list(OBS.glob("part-*")):
         sys.exit(f"loose part files in {OBS} (old layout): move them into a run folder first")
